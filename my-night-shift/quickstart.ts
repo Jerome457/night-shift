@@ -2,10 +2,12 @@ import { spawn, spawnSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import {
   closeSync, existsSync, fsyncSync, mkdirSync, mkdtempSync, openSync, readFileSync,
-  realpathSync, renameSync, rmSync, writeFileSync,
+  readdirSync, realpathSync, renameSync, rmSync, writeFileSync,
 } from "node:fs";
 import { join, resolve } from "node:path";
+import { loadEnvFile } from "node:process";
 import { DatabaseSync } from "node:sqlite";
+import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { ChatCompletionsCompatibleProvider, OmegaRuntime, ProviderRegistry, type AgentSpec } from "@future-agi/omega-core";
 import agentJson from "./omega.agent.json" with { type: "json" };
@@ -15,7 +17,8 @@ const agent: AgentSpec = { ...agentJson, modalities: ["text"], sandbox: { mode: 
 const root = fileURLToPath(new URL(".", import.meta.url));
 const app = realpathSync(resolve(root, "../app"));
 const work = resolve(root, ".omega");
-const checkpoint = join(work, "test-gap-job.json");
+const firstCheckpoint = join(work, "test-gap-job.json");
+const secondCheckpoint = join(work, "test-gap-job-2.json");
 const sourceFile = "src/normalize.ts";
 const testFile = "tests/normalize.test.ts";
 const baseline = join(app, "reports/mutation/mutation.json");
@@ -76,7 +79,7 @@ function atomicWrite(path: string, content: string): void {
   }
 }
 
-function save(job: Job, stage: string): void {
+function save(checkpoint: string, job: Job, stage: string): void {
   job.updatedAt = now();
   job.stages.push({ stage, at: job.updatedAt });
   atomicWrite(checkpoint, JSON.stringify(job, null, 2) + "\n");
@@ -89,19 +92,28 @@ function compareMutations(a: Identity, b: Identity): number {
     || compareText(a.mutatorName, b.mutatorName) || compareText(a.replacement, b.replacement);
 }
 
-function select(source: string, existingTests: string): Job {
+function requireVerified(checkpoint: string): Job {
+  const job = existsSync(checkpoint) ? json<Job>(checkpoint) : undefined;
+  if (job?.version !== 1 || job.outcome !== "killed") {
+    throw new Error(`A verified job is required at ${checkpoint}.`);
+  }
+  return job;
+}
+
+function select(checkpoint: string, source: string, existingTests: string, excluded: readonly Job["target"][]): Job {
   const text = read(baseline);
   const report = JSON.parse(text) as Report;
   const file = report.files[sourceFile];
   if (file?.source !== source) throw new Error("Baseline source does not match normalize.ts.");
   // Only this test suite has a supported, data-only test template in this job.
-  const mutant = file.mutants.filter((item) => item.status === "Survived").sort(compareMutations)[0];
-  if (!mutant) throw new Error(`No surviving mutations in ${sourceFile}.`);
+  const mutant = file.mutants.filter((item) => item.status === "Survived"
+    && !excluded.some((target) => target.file === sourceFile && compareMutations(item, target) === 0)).sort(compareMutations)[0];
+  if (!mutant) throw new Error(`No eligible surviving mutations in ${sourceFile}.`);
   const { location, mutatorName, replacement } = mutant;
   const job: Job = { version: 1, createdAt: now(), updatedAt: now(), stages: [],
     target: { file: sourceFile, location, mutatorName, replacement },
     sourceHash: hash(source), baselineHash: hash(text), originalTestHash: hash(existingTests) };
-  save(job, "selected");
+  save(checkpoint, job, "selected");
   return job;
 }
 
@@ -137,7 +149,8 @@ function testAddition(job: Job, existing: string): string {
     `  expect(error.message).toBe(${JSON.stringify(proposal.message)});`, "});", ""].join(eol);
 }
 
-async function requestTest(job: Job, source: string, tests: string): Promise<Proposal> {
+async function requestTest(checkpoint: string, job: Job, source: string, tests: string,
+  reserveDispatch?: () => void): Promise<Proposal> {
   if (job.requestStartedAt) throw new Error("A model request was already attempted; no saved proposal is available.");
   const model = process.env.NIGHT_CREW_MODEL;
   const baseUrl = process.env.NIGHT_CREW_MODEL_BASE_URL;
@@ -150,7 +163,8 @@ async function requestTest(job: Job, source: string, tests: string): Promise<Pro
   const oneRequest: typeof fetch = async (input, init) => {
     if (job.requestStartedAt) throw new Error("Model transport budget exhausted.");
     job.requestStartedAt = now();
-    save(job, "model-dispatch-reserved"); // Durable before any bytes can be sent.
+    save(checkpoint, job, "model-dispatch-reserved"); // Durable before any bytes can be sent.
+    reserveDispatch?.(); // Also reserve against the shift budget before calling fetch.
     return fetch(input, { ...init, redirect: "error" });
   };
   const provider = new ChatCompletionsCompatibleProvider({
@@ -249,23 +263,35 @@ function requireInputs(job: Job, sourcePath: string): void {
   }
 }
 
-async function runJob(): Promise<void> {
+async function runJob(checkpoint: string, options: {
+  stopAfterApplied?: boolean;
+  exclusions?: () => readonly Job["target"][];
+  reserveDispatch?: () => void;
+} = {}): Promise<void> {
+  const { stopAfterApplied, exclusions, reserveDispatch } = options;
   const sourcePath = checkedAppFile(sourceFile);
   const testPath = checkedAppFile(testFile);
   const source = read(sourcePath);
-  const job = existsSync(checkpoint) ? json<Job>(checkpoint) : select(source, read(testPath));
+  const job = existsSync(checkpoint) ? json<Job>(checkpoint) : select(checkpoint, source, read(testPath), exclusions?.() ?? []);
   if (job.version !== 1 || job.target.file !== sourceFile) throw new Error("Unsupported checkpoint.");
+  if (stopAfterApplied && (job.vitest || job.stryker || job.outcome)) {
+    throw new Error("Cannot pause after test-applied: verification has already been recorded for the second job.");
+  }
   if (job.outcome === "killed") {
     console.log(`Already verified; see ${checkpoint}`);
     return;
+  }
+  const wasPaused = checkpoint === secondCheckpoint && job.stages.at(-1)?.stage === "paused";
+  if (wasPaused && (!job.proposal || !job.appliedHash)) {
+    throw new Error("The paused checkpoint is missing its saved proposal or applied test hash.");
   }
   try {
     requireInputs(job, sourcePath);
     const currentTests = read(testPath);
     if (!job.proposal) {
       if (hash(currentTests) !== job.originalTestHash) throw new Error("The test file changed after selection.");
-      job.proposal = await requestTest(job, source, currentTests);
-      save(job, "proposal-saved");
+      job.proposal = await requestTest(checkpoint, job, source, currentTests, reserveDispatch);
+      save(checkpoint, job, "proposal-saved");
     }
     job.proposal = parseProposal(JSON.stringify(job.proposal));
     const assertApplied = () => {
@@ -287,43 +313,237 @@ async function runJob(): Promise<void> {
         throw new Error("The test file does not match the original or the saved proposal.");
       }
       job.appliedHash = hash(updated);
-      save(job, "test-applied");
+      save(checkpoint, job, "test-applied");
     }
     assertApplied();
+    if (stopAfterApplied) {
+      if (!wasPaused) save(checkpoint, job, "paused");
+      console.log(`Paused after test-applied; see ${checkpoint}`);
+      return;
+    }
+    if (wasPaused) save(checkpoint, job, "resumed");
     if (!job.vitest) {
       job.vitest = await runLocal(["node_modules/vitest/vitest.mjs", "run", testFile]);
-      save(job, "vitest-completed");
+      save(checkpoint, job, "vitest-completed");
     }
     requireSuccess("Vitest", job.vitest);
     assertApplied();
     if (!job.stryker) {
       job.stryker = await focusedRun(job);
-      save(job, "stryker-completed");
+      save(checkpoint, job, "stryker-completed");
     }
     requireSuccess("Stryker", job.stryker.receipt);
     assertApplied();
     assertKilled(job, job.stryker.report);
     job.outcome = "killed";
     delete job.error;
-    save(job, "kill-verified");
+    save(checkpoint, job, "kill-verified");
     console.log(`Verified one killed mutant; see ${checkpoint}`);
   } catch (error) {
     job.error = error instanceof Error ? error.message : "Unexpected job failure.";
-    save(job, "stopped");
+    save(checkpoint, job, "stopped");
     throw error;
   }
 }
 
-try {
+const hour = 3_600_000;
+const maxDispatches = 3;
+const maxHeartbeatGap = 120_000;
+const shifts = join(work, "shifts");
+
+type ShiftEvent = {
+  event: string; runId: string; pid: number; at: string; elapsedMs: number;
+  slot?: number; checkpoint?: string; reason?: string;
+};
+type AppendEvent = (event: string, details?: Pick<ShiftEvent, "slot" | "checkpoint" | "reason">) => ShiftEvent;
+
+function verifiedShiftTargets(): Job["target"][] {
+  const targets: Job["target"][] = [];
+  for (const run of readdirSync(shifts, { withFileTypes: true })) {
+    if (!run.isDirectory() || !run.name.startsWith("run-")) continue;
+    const dir = join(shifts, run.name);
+    for (let slot = 1; slot <= maxDispatches; slot++) {
+      const path = join(dir, `job-${slot}.json`);
+      if (!existsSync(path)) continue;
+      const job = json<Job>(path);
+      if (job.version !== 1) throw new Error(`Unsupported shift checkpoint: ${path}`);
+      if (job.outcome === "killed") targets.push(job.target);
+    }
+  }
+  return targets;
+}
+
+async function schedule(duration: number, interval: number, heartbeat: number, elapsed: () => number,
+  append: AppendEvent, lastDispatch: () => number, checkpointFor: (slot: number) => string | undefined,
+  runSlot: (slot: number) => Promise<void>): Promise<void> {
+  let slot = 1;
+  let nextHeartbeat = 0;
+  let active = false;
+  let halted = false;
+  let loggingFailure: { error: unknown } | undefined;
+  for (;;) {
+    if (loggingFailure) throw loggingFailure.error;
+    const t = elapsed();
+    if (t >= nextHeartbeat) {
+      append("heartbeat");
+      nextHeartbeat = elapsed() + heartbeat; // Do not emit heartbeats for time already missed.
+    }
+    while (slot <= maxDispatches && t >= (slot - 1) * interval) {
+      const nominal = (slot - 1) * interval;
+      const reason = halted ? "Dispatch halted after a failed job" :
+        t >= duration || t >= nominal + heartbeat ? "Slot window elapsed" : undefined;
+      if (reason) {
+        append("slot-skipped", { slot: slot++, reason });
+        continue;
+      }
+      if (active || t < lastDispatch() + interval) break;
+      const current = slot++;
+      const details = { slot: current, checkpoint: checkpointFor(current) };
+      append("slot-started", details);
+      active = true;
+      void Promise.resolve().then(() => runSlot(current)).then(
+        () => { append("slot-finished", details); },
+        (error: unknown) => {
+          halted = true;
+          append("slot-failed", { ...details, reason: error instanceof Error ? error.message : "Unexpected job failure" });
+        },
+      ).catch((error: unknown) => { loggingFailure = { error }; }).finally(() => { active = false; });
+    }
+    if (t >= duration && !active) return;
+    await delay(Math.min(heartbeat / 10, 1_000));
+  }
+}
+
+function continuousShift(events: ShiftEvent[], start: ShiftEvent, end: ShiftEvent): boolean {
+  if (end.elapsedMs - start.elapsedMs < 6 * hour || events.some((e) => e.runId !== start.runId || e.pid !== start.pid)) {
+    return false;
+  }
+  const beats = [start, ...events.filter((e) => e.event === "heartbeat"), end];
+  return beats.slice(1).every((event, index) => {
+    const previous = beats[index]!;
+    const monotonic = event.elapsedMs - previous.elapsedMs;
+    const wall = Date.parse(event.at) - Date.parse(previous.at);
+    return monotonic >= 0 && monotonic <= maxHeartbeatGap && wall >= 0 && wall <= maxHeartbeatGap;
+  });
+}
+
+async function runShift(rehearsal: boolean): Promise<void> {
+  const mode = rehearsal ? "rehearsal" : "production";
+  const anchor = performance.now();
+  const runId = randomUUID();
+  const earlier = rehearsal ? [] : [firstCheckpoint, secondCheckpoint].map((checkpoint) => {
+    const job = requireVerified(checkpoint);
+    return { checkpoint, target: job.target, report: job.stryker?.report };
+  });
+  const parent = rehearsal ? join(work, "shift-rehearsals") : shifts;
+  mkdirSync(parent, { recursive: true });
+  const dir = mkdtempSync(join(parent, "run-"));
+  const logPath = join(dir, "events.jsonl");
+  const fd = openSync(logPath, "ax");
+  const append: AppendEvent = (event, details) => {
+    const entry = { event, runId, pid: process.pid, at: now(), elapsedMs: performance.now() - anchor, ...details };
+    writeFileSync(fd, JSON.stringify(entry) + "\n");
+    fsyncSync(fd);
+    return entry;
+  };
+  const events = () => read(logPath).trimEnd().split("\n").map((line) => JSON.parse(line) as ShiftEvent);
+  const duration = rehearsal ? 30_000 : 6 * hour;
+  const interval = rehearsal ? 10_000 : 2 * hour;
+  const heartbeat = rehearsal ? 5_000 : 60_000;
+  const jobPath = (slot: number) => join(dir, `job-${slot}.json`);
+  let dispatches = 0;
+  let last = Number.NEGATIVE_INFINITY;
+  try {
+    const start = append(rehearsal ? "rehearsal-started" : "shift-started");
+    const elapsed = () => performance.now() - anchor - start.elapsedMs;
+    await schedule(duration, interval, heartbeat, elapsed, append, () => last,
+      (slot) => rehearsal ? undefined : jobPath(slot), async (slot) => {
+        if (rehearsal) return; // Do not call runJob or create a provider in rehearsal.
+        const checkpoint = jobPath(slot);
+        await runJob(checkpoint, {
+          exclusions: () => [...earlier.map((item) => item.target), ...verifiedShiftTargets()],
+          reserveDispatch: () => {
+            const t = elapsed();
+            if (dispatches >= maxDispatches || t < last + interval || t >= duration) {
+              throw new Error("Shift model-dispatch budget or interval would be exceeded.");
+            }
+            append("model-dispatch-reserved", { slot, checkpoint });
+            dispatches++;
+            last = elapsed(); // Space from the transport boundary, after the durable log write.
+          },
+        });
+      });
+    const end = append(rehearsal ? "rehearsal-ended" : "shift-ended");
+    const valid = !rehearsal && continuousShift(events(), start, end);
+    append(rehearsal ? "rehearsal-completed" : valid ? "shift-completed" : "shift-incomplete");
+    const recorded = events();
+    const jobs = recorded.filter((event) => event.event === "slot-started" && event.checkpoint).map((event) => {
+      const checkpoint = event.checkpoint!;
+      const job = existsSync(checkpoint) ? json<Job>(checkpoint) : undefined;
+      return { slot: event.slot, checkpoint, target: job?.target, outcome: job?.outcome ?? "not-verified",
+        vitestExit: job?.vitest?.exitCode ?? null, strykerExit: job?.stryker?.receipt.exitCode ?? null,
+        report: job?.stryker?.report, error: job?.error };
+    });
+    const failures = recorded.filter((event) => event.event === "slot-failed");
+    const reportPath = join(dir, "morning-report.json");
+    atomicWrite(reportPath, JSON.stringify({ mode, runId, pid: process.pid, logPath, startedAt: start.at,
+      endedAt: end.at, elapsedMs: end.elapsedMs - start.elapsedMs, validSixHourShift: valid,
+      heartbeatCount: recorded.filter((event) => event.event === "heartbeat").length,
+      modelDispatches: recorded.filter((event) => event.event === "model-dispatch-reserved").length,
+      earlierVerified: earlier, jobs, failures, skippedSlots: recorded.filter((event) => event.event === "slot-skipped"),
+      rehearsalSlots: rehearsal ? recorded.filter((event) => event.event === "slot-finished") : undefined,
+    }, null, 2) + "\n");
+    console.log(`Recorded ${mode} results at ${reportPath}`);
+    if (!rehearsal && (!valid || failures.length)) process.exitCode = 1;
+  } finally {
+    closeSync(fd);
+  }
+}
+
+async function main(args: string[]): Promise<void> {
+  if (args.length === 2 && args[0] === "--check-env-file") {
+    loadEnvFile(resolve(root, args[1]!));
+    let missing = false;
+    for (const key of ["NIGHT_CREW_MODEL", "NIGHT_CREW_MODEL_BASE_URL", "OMEGA_MODEL_API_KEY"]) {
+      const present = Boolean(process.env[key]);
+      console.log(`${key}=${present ? "yes" : "no"}`);
+      missing ||= !present;
+    }
+    if (missing) process.exitCode = 1;
+    return; // Do not open a checkpoint, run checks, or construct a model provider.
+  }
+  if (args.length === 1 && args[0] === "--shift-rehearsal") {
+    await runShift(true);
+    return;
+  }
+  const shift = args.length === 1 && args[0] === "--shift";
+  const second = args[0] === "--job" && args[1] === "second";
+  const stopAfterApplied = second && args.length === 4 && args[2] === "--stop-after" && args[3] === "test-applied";
+  if (args.length !== 0 && !shift && !(second && args.length === 2) && !stopAfterApplied) {
+    throw new Error("Unsupported arguments. Use --shift, --shift-rehearsal, --job second [--stop-after test-applied], or --check-env-file PATH.");
+  }
+  const envFile = join(root, ".env");
+  if (existsSync(envFile)) loadEnvFile(envFile);
+
   mkdirSync(work, { recursive: true });
   // An OS-backed SQLite writer lock serializes invocations and is released on process death.
   const lock = new DatabaseSync(join(work, "test-gap-job-lock.sqlite"));
   try {
     lock.exec("BEGIN IMMEDIATE");
-    await runJob();
+    if (shift) {
+      await runShift(false);
+    } else if (second) {
+      await runJob(secondCheckpoint, { stopAfterApplied, exclusions: () => [requireVerified(firstCheckpoint).target] });
+    } else {
+      await runJob(firstCheckpoint);
+    }
   } finally {
     lock.close();
   }
+}
+
+try {
+  await main(process.argv.slice(2));
 } catch (error) {
   console.error(error instanceof Error ? error.message : "Unexpected job failure.");
   process.exitCode = 1;
