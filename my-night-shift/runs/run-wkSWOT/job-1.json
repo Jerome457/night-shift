@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "createdAt": "2026-12-17T23:26:21.838Z",
+  "updatedAt": "2026-12-17T23:26:52.034Z",
+  "stages": [
+    {
+      "stage": "selected",
+      "at": "2026-12-17T23:26:21.838Z"
+    },
+    {
+      "stage": "model-dispatch-reserved",
+      "at": "2026-12-17T23:26:21.877Z"
+    },
+    {
+      "stage": "proposal-saved",
+      "at": "2026-12-17T23:26:40.015Z"
+    },
+    {
+      "stage": "review-dispatch-reserved",
+      "at": "2026-12-17T23:26:40.026Z"
+    },
+    {
+      "stage": "review-decision-saved",
+      "at": "2026-12-17T23:26:52.028Z"
+    },
+    {
+      "stage": "stopped",
+      "at": "2026-12-17T23:26:52.034Z"
+    }
+  ],
+  "target": {
+    "file": "src/normalize.ts",
+    "location": {
+      "end": {
+        "column": 4,
+        "line": 45
+      },
+      "start": {
+        "column": 38,
+        "line": 43
+      }
+    },
+    "mutatorName": "BlockStatement",
+    "replacement": "{}"
+  },
+  "sourceHash": "12bc04857e8c3a945524afea2cdcb1ba4b0e86876d89fb44ad48e9fc818436d9",
+  "baselineHash": "de476ad117f8b83ee612700693b4fc7f19770e2d99b36fcf94c22057485bcb5b",
+  "originalTestHash": "3a685117a525434553382b4f8f70f76a3cdc7c4d81976a25ea24d269b8e78123",
+  "requestStartedAt": "2026-12-17T23:26:21.877Z",
+  "proposal": {
+    "name": "rejects an array createdAt even when it coerces to a valid ISO date",
+    "input": {
+      "title": "Update the footer year",
+      "createdAt": [
+        "2026-06-15"
+      ]
+    },
+    "code": "INVALID_DATE",
+    "message": "createdAt must be an ISO-8601 date or date-time string."
+  },
+  "reviewRequestStartedAt": "2026-12-17T23:26:40.026Z",
+  "review": {
+    "decision": "reject",
+    "reason": "The array reaches the mutated guard, but parseIsoDate's behavior for arrays is not supplied. If it rejects or coerces them to INVALID_DATE, the assertion still passes, so failure on the mutant is not established.",
+    "proposalHash": "94572dc12737b4b915cd6fdce761da02569f6e1f3413c8e232275e7662083b50"
+  },
+  "error": "The reviewer rejected the proposal; see the saved decision."
+}

@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "createdAt": "2026-12-17T11:32:56.124Z",
+  "updatedAt": "2026-12-17T11:34:06.098Z",
+  "stages": [
+    {
+      "stage": "selected",
+      "at": "2026-12-17T11:32:56.124Z"
+    },
+    {
+      "stage": "model-dispatch-reserved",
+      "at": "2026-12-17T11:32:56.155Z"
+    },
+    {
+      "stage": "proposal-saved",
+      "at": "2026-12-17T11:33:47.544Z"
+    },
+    {
+      "stage": "review-dispatch-reserved",
+      "at": "2026-12-17T11:33:47.554Z"
+    },
+    {
+      "stage": "stopped",
+      "at": "2026-12-17T11:34:06.098Z"
+    }
+  ],
+  "target": {
+    "file": "src/normalize.ts",
+    "location": {
+      "end": {
+        "column": 36,
+        "line": 43
+      },
+      "start": {
+        "column": 7,
+        "line": 43
+      }
+    },
+    "mutatorName": "ConditionalExpression",
+    "replacement": "false"
+  },
+  "sourceHash": "12bc04857e8c3a945524afea2cdcb1ba4b0e86876d89fb44ad48e9fc818436d9",
+  "baselineHash": "de476ad117f8b83ee612700693b4fc7f19770e2d99b36fcf94c22057485bcb5b",
+  "originalTestHash": "1d61fb685f86c814fb4943c2654f6c27134dad213b1329dbbcd4103d55428415",
+  "requestStartedAt": "2026-12-17T11:32:56.155Z",
+  "proposal": {
+    "name": "rejects a numeric createdAt (epoch milliseconds) with INVALID_DATE and the exact message",
+    "input": {
+      "title": "Update the footer year",
+      "createdAt": 1780272000000
+    },
+    "code": "INVALID_DATE",
+    "message": "createdAt must be an ISO-8601 date or date-time string."
+  },
+  "reviewRequestStartedAt": "2026-12-17T11:33:47.554Z",
+  "reviewFailure": {
+    "reason": "schema-mismatch",
+    "contentKind": "text",
+    "byteCount": 1049,
+    "wholeFence": false
+  }
+}
