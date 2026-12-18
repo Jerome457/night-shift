@@ -948,7 +948,7 @@ function checkBacklog(mode: BacklogSnapshot["mode"], previousHash: string | null
 function renderQueueEdit(raw: unknown, candidate: QueueCandidate, suite: QueueSuite): { proposal: QueueProposal; updated: string } {
   if (typeof raw !== "string" || Buffer.byteLength(raw) > 8_192) throw new Error("Invalid test proposal.");
   const proposal = JSON.parse(raw) as QueueProposal;
-  const keys = (value: object, expected: string) => Object.keys(value).sort().join(",") === expected;
+  const keys = (value: object, expected: string) => Object.keys(value).sort((a, b) => a.localeCompare(b)).join(",") === expected;
   const safeProperty = (key: unknown): key is string => typeof key === "string" && /^[\w$-]{1,60}$/.test(key)
     && !["constructor", "prototype", "__proto__"].includes(key);
   if (!proposal || !keys(proposal, "args,assertion,invoke,name,path,symbol") || proposal.path !== suite.path
