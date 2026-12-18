@@ -146,20 +146,40 @@ function requireVerified(checkpoint: string): Job {
 
 const codes = new Set(["INVALID_ISSUE", "INVALID_TITLE", "INVALID_DESCRIPTION", "INVALID_LABELS", "INVALID_DATE", "FUTURE_DATE"]);
 function parseProposal(text: string): Proposal {
-  if (Buffer.byteLength(text) > 4096) throw new Error("Test proposal exceeds the size limit.");
+  if (Buffer.byteLength(text) > 4096) {
+    throw new Error("Test proposal exceeds the size limit.");
+  }
+
   let value: Partial<Proposal> | null;
   try {
     value = JSON.parse(text) as Partial<Proposal> | null;
   } catch {
     throw new Error("The model did not return a JSON test case.");
   }
-  if (!value || Object.keys(value).sort().join(",") !== "code,input,message,name"
-      || typeof value.name !== "string" || !value.name.trim() || value.name.length > 120
-      || typeof value.code !== "string" || !codes.has(value.code)
-      || typeof value.message !== "string" || !value.message || value.message.length > 500) {
+
+  if (
+    !value ||
+    Object.keys(value)
+      .sort((a, b) => a.localeCompare(b))
+      .join(",") !== "code,input,message,name" ||
+    typeof value.name !== "string" ||
+    !value.name.trim() ||
+    value.name.length > 120 ||
+    typeof value.code !== "string" ||
+    !codes.has(value.code) ||
+    typeof value.message !== "string" ||
+    !value.message ||
+    value.message.length > 500
+  ) {
     throw new Error("The model response did not match the test-case schema.");
   }
-  return { name: value.name, input: value.input, code: value.code, message: value.message };
+
+  return {
+    name: value.name,
+    input: value.input,
+    code: value.code,
+    message: value.message,
+  };
 }
 
 function testName(job: Job): string {
