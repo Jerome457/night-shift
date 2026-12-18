@@ -3,9 +3,11 @@ import { spawn, spawnSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import {
   closeSync, existsSync, fsyncSync, mkdirSync, mkdtempSync, openSync, readFileSync,
-  lstatSync, readdirSync, realpathSync, renameSync, rmSync, writeFileSync,
+  lstatSync, readdirSync, realpathSync, renameSync, rmSync, utimesSync, writeFileSync,
 } from "node:fs";
-import { posix, join, resolve } from "node:path";
+import { basename, dirname, posix, join, resolve, sep } from "node:path";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
 import ts from "typescript";
 import { loadEnvFile } from "node:process";
 import { DatabaseSync } from "node:sqlite";
@@ -48,7 +50,10 @@ interface Mutant extends Identity { id: string; status: string; killedBy?: strin
 interface FileReport { source: string; mutants: Mutant[] }
 interface Report {
   files: Record<string, FileReport>;
-  testFiles?: Record<string, { tests: { id: string; name: string }[] } | undefined>;
+  testFiles?: Record<string, { source?: string; tests: { id: string; name: string; location?: { start: Point } }[] } | undefined>;
+  schemaVersion?: string;
+  projectRoot?: string;
+  config?: { jsonReporter?: { fileName?: string }; incremental?: boolean };
 }
 interface Proposal { name: string; input: unknown; code: string; message: string }
 interface ReviewDecision { decision: "accept" | "reject"; reason: string }
@@ -65,6 +70,8 @@ interface ShiftDispatch {
 }
 type CheckpointObserver = (stage: string, index: number, savedAt: string) => void;
 interface ProcessEvent { at: string; code: number | null; signal: string | null }
+type ProcessObservation = { event: "output"; at: string; stream: "stdout" | "stderr"; text: string }
+  | ({ event: "exit" | "close" } & ProcessEvent);
 interface Receipt {
   argv: string[]; exitCode: number | null; signal: string | null;
   stdout: string; stderr: string; error?: string;
@@ -72,6 +79,7 @@ interface Receipt {
   closeEvent?: ProcessEvent | null;
   drainExpired?: boolean;
   strykerDone?: boolean;
+  cleanupReason?: "deadline" | "report-ready";
   termination?: "tree-kill-succeeded" | "kill-requested" | "kill-unconfirmed";
 }
 type StrykerStatus = "verified" | "report-verified/exit-unconfirmed" | "not-verified";
@@ -390,7 +398,8 @@ const childEnv = Object.fromEntries(["Path", "PATHEXT", "SystemRoot", "WINDIR", 
 
 const stdioDrainMs = 1_000;
 
-function runLocal(args: string[], timeoutMs = timeout): Promise<Receipt> {
+function runLocal(args: string[], timeoutMs = timeout, reportReady?: () => boolean,
+  observe?: (entry: ProcessObservation) => void): Promise<Receipt> {
   return new Promise((accept) => {
     const argv = [process.execPath, ...args];
     const windows = process.platform === "win32";
@@ -402,17 +411,24 @@ function runLocal(args: string[], timeoutMs = timeout): Promise<Receipt> {
     let drain: ReturnType<typeof setTimeout> | undefined;
     let error: string | undefined;
     let termination: Receipt["termination"];
+    let cleanupReason: Receipt["cleanupReason"];
+    let doneAt: number | undefined;
     let settled = false;
-    const append = (previous: string, chunk: Buffer) => (previous + chunk.toString()).slice(-65_536);
-    child.stdout.on("data", (chunk: Buffer) => {
-      stdout = append(stdout, chunk);
-      strykerDone ||= /\bMutationTestExecutor\s+Done in\b/.test(stripVTControlCharacters(stdout));
-    });
-    child.stderr.on("data", (chunk: Buffer) => { stderr = append(stderr, chunk); });
+    const ingest = (stream: "stdout" | "stderr", text: string) => {
+      if (stream === "stdout") {
+        stdout = (stdout + text).slice(-65_536);
+        strykerDone ||= /\bMutationTestExecutor\s+Done in\b/.test(stripVTControlCharacters(stdout));
+        if (strykerDone) doneAt ??= performance.now();
+      } else stderr = (stderr + text).slice(-65_536);
+      observe?.({ event: "output", at: now(), stream, text });
+    };
+    child.stdout.setEncoding("utf8").on("data", (text: string) => ingest("stdout", text));
+    child.stderr.setEncoding("utf8").on("data", (text: string) => ingest("stderr", text));
     const finish = (drainExpired: boolean) => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
+      clearInterval(reportPoll);
       clearTimeout(drain);
       if (drainExpired) {
         child.stdout.destroy();
@@ -420,11 +436,13 @@ function runLocal(args: string[], timeoutMs = timeout): Promise<Receipt> {
         child.unref();
       }
       accept({ argv, exitCode: exitEvent?.code ?? null, signal: exitEvent?.signal ?? null,
-        exitEvent, closeEvent, drainExpired, stdout, stderr, error, strykerDone, termination });
+        exitEvent, closeEvent, drainExpired, stdout, stderr, error, strykerDone, termination, cleanupReason });
     };
     const startDrain = () => { drain ??= setTimeout(() => finish(true), stdioDrainMs); };
-    const timer = setTimeout(() => {
-      error = `Timed out after ${timeoutMs} ms.`;
+    const cleanup = (reason: NonNullable<Receipt["cleanupReason"]>) => {
+      if (exitEvent || cleanupReason) return;
+      cleanupReason = reason;
+      if (reason === "deadline") error = `Timed out after ${timeoutMs} ms.`;
       termination = "kill-unconfirmed";
       try {
         if (child.pid && windows) {
@@ -441,15 +459,23 @@ function runLocal(args: string[], timeoutMs = timeout): Promise<Receipt> {
         if (child.kill("SIGKILL")) termination = "kill-requested";
       }
       startDrain(); // Give exit/close a bounded chance to arrive after termination.
-    }, timeoutMs);
+    };
+    const timer = setTimeout(() => cleanup("deadline"), timeoutMs);
+    const reportPoll = windows && reportReady ? setInterval(() => {
+      if (!exitEvent && !cleanupReason && doneAt !== undefined && performance.now() - doneAt >= 5_000 && reportReady()) {
+        cleanup("report-ready");
+      }
+    }, 500) : undefined;
     child.once("error", (failure) => { error ??= failure.message; startDrain(); });
     child.once("exit", (code, signal) => {
       exitEvent = { at: now(), code, signal };
+      observe?.({ event: "exit", ...exitEvent });
       clearTimeout(timer);
       startDrain();
     });
     child.once("close", (code, signal) => {
       closeEvent = { at: now(), code, signal };
+      observe?.({ event: "close", ...closeEvent });
       finish(false);
     });
   });
@@ -461,6 +487,30 @@ async function checkLocalRunner(): Promise<void> {
   assert.equal(normal.closeEvent?.code, 0);
   assert.equal(normal.drainExpired, false);
   assert.match(normal.stdout, /local runner check/);
+  const forwarded: ProcessObservation[] = [];
+  const capture = captureScanOutput((entry) => forwarded.push(entry));
+  const logged = await runLocal(["-e", [
+    "process.stdout.write('child stdout\\n');",
+    "setTimeout(() => process.stderr.write('child stderr\\n'), 100);",
+    "setTimeout(() => {}, 250);",
+  ].join("\n")], 5_000, undefined, capture.observe);
+  for (const stream of ["stdout", "stderr"] as const) {
+    const output = forwarded.filter((entry): entry is Extract<ProcessObservation, { event: "output" }> =>
+      entry.event === "output" && entry.stream === stream);
+    assert.equal(output.map(({ text }) => text).join(""), `child ${stream}\n`);
+    assert(output[0]!.at <= logged.exitEvent!.at);
+  }
+  assert.deepEqual(forwarded.filter((entry) => entry.event !== "output").map((entry) => entry.event), ["exit", "close"]);
+  assert.deepEqual(capture.snapshot(), { entries: forwarded, truncated: false });
+  const bounded = captureScanOutput(() => {});
+  bounded.observe({ event: "output", stream: "stdout", at: now(), text: "evicted" });
+  bounded.observe({ event: "output", stream: "stderr", at: now(), text: "€".repeat(scanOutputLimit) });
+  const tail = bounded.snapshot();
+  assert(tail.truncated);
+  assert.equal(tail.entries.length, 1);
+  const last = tail.entries[0]!;
+  assert(last.event === "output" && last.text.startsWith("€") && Buffer.byteLength(last.text) <= scanOutputLimit);
+  console.log("Child streaming checks passed: stdout and stderr before exit, separate close, timestamps, bounded UTF-8 capture.");
   const heldPipe = await runLocal(["-e", [
     "const { spawn } = require('node:child_process');",
     "const child = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 2200)'], { stdio: ['ignore', 1, 2], windowsHide: true });",
@@ -744,6 +794,9 @@ type ShiftEvent = {
   round?: number; feedbackSummary?: { decision: "reject"; characters: number };
   progress?: JobProgress;
   nextPassAt?: string | null;
+  receiptPath?: string;
+  scanExecution?: ScanProcess;
+  mutationStatus?: FocusedMutation["status"];
 };
 type AppendEvent = (event: string, details?: Omit<ShiftEvent, "event" | "runId" | "pid" | "at" | "elapsedMs">) => ShiftEvent;
 
@@ -794,6 +847,7 @@ interface QueueJob extends Pick<Job, "updatedAt" | "stages" | "requestStartedAt"
   inputs?: { source: string; baseline: string; test: string };
   rounds?: QueueRound[];
   reviewPath?: "accepted-first-try" | "accepted-after-revision" | "rejected-twice" | "revision-budget-unavailable";
+  mutation?: FocusedMutation;
   edit?: { original: string; beforeHash: string; afterHash: string; pending: boolean };
   outcome?: QueueOutcome;
   failure?: string;
@@ -961,19 +1015,24 @@ function validBacklogPoint(point: Point | undefined): boolean {
     && Number.isSafeInteger(point.column) && point.column > 0;
 }
 
-function checkBacklog(mode: BacklogSnapshot["mode"], previousHash: string | null, activeCheckpoint?: string):
+function checkBacklog(mode: BacklogSnapshot["mode"], previousHash: string | null, activeCheckpoint?: string,
+  baselineFile = baseline, expectedHash?: string):
   { snapshot: BacklogSnapshot; candidates: QueueCandidate[] } {
   let candidates: QueueCandidate[] = [];
   const snapshot: BacklogSnapshot = { mode, reportStatus: "unreadable", reportSha256: null,
     survivors: null, supported: null, eligible: null, eligibilityStatus: "report-unavailable" };
   let bytes: Buffer;
   try {
-    bytes = readFileSync(baseline);
+    bytes = readFileSync(baselineFile);
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") snapshot.reportStatus = "missing";
     return { snapshot, candidates };
   }
   snapshot.reportSha256 = hash(bytes);
+  if (expectedHash !== undefined && snapshot.reportSha256 !== expectedHash) {
+    snapshot.reportStatus = "invalid";
+    return { snapshot, candidates };
+  }
   const survivorsByFile: { file: string; source: string; mutants: Mutant[] }[] = [];
   try {
     const { files } = JSON.parse(bytes.toString("utf8")) as Report;
@@ -1039,6 +1098,242 @@ function checkBacklog(mode: BacklogSnapshot["mode"], previousHash: string | null
   snapshot.eligible = candidates.length;
   snapshot.eligibilityStatus = "counted";
   return { snapshot, candidates };
+}
+
+const strykerCli = "node_modules/@stryker-mutator/core/bin/stryker.js";
+const strykerScanTimeout = 600_000;
+const terminalMutantStatuses = ["Killed", "Survived", "NoCoverage", "Timeout", "CompileError", "RuntimeError", "Ignored"] as const;
+type MutantCounts = Record<(typeof terminalMutantStatuses)[number], number>;
+type ScanProcess = "exit-confirmed" | "exit-unconfirmed" | "timed-out" | "failed";
+type MutationScan = {
+  startedAt: string; finishedAt: string; cwd: string; argv: string[]; configPath: string; reportPath: string;
+  processLog?: string; output?: ScanOutput;
+  execution: ScanProcess; process: Omit<Receipt, "stdout" | "stderr">;
+  reportSha256: string | null; counts: MutantCounts | null; inputSha256?: string;
+};
+type FocusedMutation = {
+  scan: MutationScan; status: "Killed" | "Survived" | "inconclusive";
+  observed?: string; testIds?: string[];
+};
+type AddedTest = { file: string; name: string; line: number; text: string };
+
+function requireLocalArtifact(path: string): void {
+  const stat = lstatSync(path);
+  if (!stat.isFile() || stat.nlink !== 1 || realpathSync(path) !== path) throw new Error("Unsafe Stryker artifact.");
+}
+
+function loadMutationReport(path: string, startedAt?: string) {
+  requireLocalArtifact(path);
+  if (startedAt !== undefined && !(lstatSync(path).mtimeMs >= Date.parse(startedAt))) throw new Error("Stale Stryker report.");
+  const bytes = readFileSync(path);
+  const report = JSON.parse(bytes.toString("utf8")) as Report;
+  if (report?.schemaVersion !== "1.0" || typeof report.projectRoot !== "string" || realpathSync(report.projectRoot) !== app
+      || report.config?.jsonReporter?.fileName !== path || report.config.incremental !== false
+      || !report.files || typeof report.files !== "object" || Array.isArray(report.files)) throw new Error("Invalid Stryker report metadata.");
+  const counts: MutantCounts = { Killed: 0, Survived: 0, NoCoverage: 0, Timeout: 0, CompileError: 0, RuntimeError: 0, Ignored: 0 };
+  let total = 0;
+  for (const [file, result] of Object.entries(report.files)) {
+    if (!file.startsWith("src/") || result?.source !== read(queueFile(file)) || !Array.isArray(result.mutants)) {
+      throw new Error("Stryker report does not match the app source.");
+    }
+    for (const mutant of result.mutants) {
+      if (typeof mutant?.id !== "string" || !Object.hasOwn(counts, mutant.status) || typeof mutant.mutatorName !== "string"
+          || typeof mutant.replacement !== "string" || !validBacklogPoint(mutant.location?.start) || !validBacklogPoint(mutant.location?.end)) {
+        throw new Error("Invalid or unfinished mutant in Stryker report.");
+      }
+      counts[mutant.status as keyof MutantCounts]++;
+      total++;
+    }
+  }
+  if (!total) throw new Error("Stryker report contains no completed mutations.");
+  return { report, counts, sha256: hash(bytes) };
+}
+
+function baselineInputHash(): string {
+  const paths = ["package-lock.json", "package.json", "vitest.config.ts"];
+  const collect = (dir: string) => {
+    for (const entry of readdirSync(checkedAppFile(dir), { withFileTypes: true })) {
+      const path = `${dir}/${entry.name}`;
+      if (entry.isDirectory()) collect(path);
+      else if (entry.isFile()) paths.push(path);
+      else throw new Error("Refusing an indirect app source input.");
+    }
+  };
+  collect("src");
+  return hash(JSON.stringify([hash(read(join(root, "stryker.config.json"))), ...paths.sort().map((path) =>
+    [path, hash(readFileSync(checkedAppFile(path)))])]));
+}
+
+function scanExecution(receipt: Receipt): ScanProcess {
+  if (receipt.cleanupReason === "report-ready") return "exit-unconfirmed";
+  if (receipt.cleanupReason === "deadline") return "timed-out";
+  return receipt.exitCode === 0 && !receipt.error ? "exit-confirmed" : "failed";
+}
+
+function usableScan(scan: MutationScan): boolean {
+  return !!scan.reportSha256 && !!scan.counts && (scan.execution === "exit-confirmed" ||
+    (scan.execution === "exit-unconfirmed" && scan.process.strykerDone === true && scan.process.termination === "tree-kill-succeeded"));
+}
+
+type ScanOutput = { entries: ProcessObservation[]; truncated: boolean };
+const scanOutputLimit = 32_768; // UTF-8 bytes of captured text, shared by both streams.
+
+function captureScanOutput(emit: (entry: ProcessObservation) => void) {
+  const records: { entry: ProcessObservation; bytes: number }[] = [];
+  let bytes = 0, truncated = false;
+  return {
+    observe(entry: ProcessObservation) {
+      emit(entry);
+      let length = entry.event === "output" ? Buffer.byteLength(entry.text) : 0;
+      if (entry.event === "output" && length > scanOutputLimit) {
+        // Keep complete characters at the boundary and stay below the byte limit.
+        const content = Buffer.from(entry.text);
+        let start = content.length - scanOutputLimit;
+        while ((content[start]! & 0xC0) === 0x80) start++;
+        entry = { ...entry, text: content.subarray(start).toString("utf8") };
+        length = Buffer.byteLength(entry.text);
+        truncated = true;
+      }
+      records.push({ entry, bytes: length });
+      bytes += length;
+      while (records.length > 128 || bytes > scanOutputLimit) {
+        bytes -= records.shift()!.bytes;
+        truncated = true;
+      }
+    },
+    snapshot(): ScanOutput { return { entries: records.map(({ entry }) => entry), truncated }; },
+  };
+}
+
+async function mutationScan(dir: string, announce: (event: string, path: string) => void,
+  target?: QueueTarget): Promise<MutationScan> {
+  const reportPath = join(dir, "mutation.json"), configPath = join(dir, "stryker.json");
+  const inputSha256 = target ? undefined : baselineInputHash();
+  // Keep Stryker's sandbox below app so dependency resolution reaches app/node_modules without Windows junctions.
+  const config = { ...json<object>(join(root, "stryker.config.json")), concurrency: 2,
+    jsonReporter: { fileName: reportPath }, ...(target ? { disableBail: true } : {}) };
+  if (existsSync(reportPath)) throw new UnsafeQueueState("Refusing a pre-existing Stryker report.");
+  const args = [strykerCli, "run", configPath];
+  if (target) {
+    const { start, end } = target.location;
+    args.push("--mutate", `${target.file}:${start.line}:${start.column - 1}-${end.line}:${end.column - 1}`);
+  }
+  atomicWrite(configPath, JSON.stringify(config, null, 2) + "\n");
+  const start = { startedAt: now(), cwd: app, argv: [process.execPath, ...args], configPath, reportPath, inputSha256 };
+  const startPath = join(dir, "started.json"), receiptPath = join(dir, "receipt.json");
+  atomicWrite(startPath, JSON.stringify(start, null, 2) + "\n");
+  announce("stryker-started", startPath);
+  const getReport = () => { try { return loadMutationReport(reportPath, start.startedAt); } catch { return undefined; } };
+  const processLog = join(dir, "process-output.json");
+  const capture = captureScanOutput((entry) => {
+    if (entry.event === "output") (entry.stream === "stdout" ? process.stdout : process.stderr).write(entry.text);
+    else console.log(`\n[${entry.at}] Stryker child ${entry.event}: code=${entry.code ?? "none"} signal=${entry.signal ?? "none"}`);
+  });
+  let flushTimer: ReturnType<typeof setTimeout> | undefined;
+  const saveOutput = () => atomicWrite(processLog, JSON.stringify(capture.snapshot()) + "\n");
+  saveOutput();
+  const receipt = await runLocal(args, strykerScanTimeout, () => getReport() !== undefined, (entry) => {
+    capture.observe(entry);
+    if (entry.event !== "output") {
+      try { saveOutput(); } catch { /* Retry when writing the final receipt. */ }
+    } else flushTimer ??= setTimeout(() => {
+      flushTimer = undefined;
+      try { saveOutput(); } catch { /* Retry after subsequent output or in the final receipt. */ }
+    }, 250);
+  }).catch((): Receipt => ({
+    argv: start.argv, exitCode: null, signal: null, stdout: "", stderr: "", error: "Stryker process could not start.",
+  }));
+  clearTimeout(flushTimer);
+  saveOutput();
+  const result = getReport();
+  const { stdout: _stdout, stderr: _stderr, ...processReceipt } = receipt;
+  const scan: MutationScan = { ...start, finishedAt: now(), process: processReceipt, execution: scanExecution(receipt),
+    processLog, output: capture.snapshot(), reportSha256: result?.sha256 ?? null, counts: result?.counts ?? null };
+  atomicWrite(receiptPath, JSON.stringify(scan, null, 2) + "\n");
+  announce("stryker-finished", receiptPath);
+  return scan;
+}
+
+type DiscoveryCleanup = { receiptSha256: string; recordedAt: string; method: "host-process-inventory";
+  strykerPid: number; visibleProcesses: number; candidateProcesses: number };
+
+function confirmedDiscoveryCleanup(scan: MutationScan, receiptSha256: string, evidence: DiscoveryCleanup | undefined): boolean {
+  const { process } = scan;
+  return scan.execution === "exit-unconfirmed" && process.cleanupReason === "report-ready" && process.strykerDone === true
+    && !process.error && process.termination === "kill-requested" && process.exitCode === null && process.drainExpired === false
+    && process.exitEvent?.code === null && process.exitEvent.signal === "SIGKILL"
+    && process.closeEvent?.code === null && process.closeEvent.signal === "SIGKILL"
+    && Date.parse(scan.startedAt) <= Date.parse(process.exitEvent.at) && Date.parse(process.exitEvent.at) <= Date.parse(process.closeEvent.at)
+    && Date.parse(process.closeEvent.at) <= Date.parse(scan.finishedAt)
+    && !!evidence && evidence.method === "host-process-inventory" && evidence.receiptSha256 === receiptSha256
+    && Number.isSafeInteger(evidence.strykerPid) && evidence.strykerPid > 0
+    && Number.isSafeInteger(evidence.visibleProcesses) && evidence.visibleProcesses > 0 && evidence.candidateProcesses === 0
+    && Date.parse(evidence.recordedAt) >= Date.parse(scan.finishedAt);
+}
+
+function validatedBaseline(dir: string, discoveryOnly = false): MutationScan {
+  const path = join(dir, "receipt.json");
+  requireLocalArtifact(path);
+  const receiptBytes = readFileSync(path);
+  const scan = JSON.parse(receiptBytes.toString("utf8")) as MutationScan;
+  const started = join(dir, "started.json");
+  requireLocalArtifact(started);
+  const start = json<Pick<MutationScan, "argv" | "startedAt" | "inputSha256" | "reportPath">>(started);
+  if (scan.reportPath !== join(dir, "mutation.json") || scan.reportPath !== start.reportPath || scan.inputSha256 !== start.inputSha256
+      || scan.startedAt !== start.startedAt || !Number.isFinite(Date.parse(scan.startedAt)) || !(Date.parse(scan.finishedAt) >= Date.parse(scan.startedAt))
+      || scan.configPath !== join(dir, "stryker.json") || scan.cwd !== app || scan.inputSha256 !== baselineInputHash()
+      || JSON.stringify(scan.argv) !== JSON.stringify(start.argv) || scan.argv.slice(1).join("\n") !== [strykerCli, "run", scan.configPath].join("\n")
+      || scan.execution !== scanExecution({ ...scan.process, stdout: "", stderr: "" })) {
+    throw new UnsafeQueueState("Incomplete or stale shift baseline; no jobs can dispatch.");
+  }
+  const fresh = loadMutationReport(scan.reportPath, scan.startedAt);
+  if (lstatSync(scan.reportPath).mtimeMs > Date.parse(scan.finishedAt)
+      || fresh.sha256 !== scan.reportSha256 || JSON.stringify(fresh.counts) !== JSON.stringify(scan.counts)) {
+    throw new UnsafeQueueState("Saved baseline timestamp, hash, or mutant counts changed; no jobs can dispatch.");
+  }
+  if (!usableScan(scan)) {
+    const evidencePath = join(dir, "discovery-cleanup.json");
+    if (!discoveryOnly || !existsSync(evidencePath)) throw new UnsafeQueueState("Baseline process-tree cleanup not confirmed.");
+    requireLocalArtifact(evidencePath);
+    if (!confirmedDiscoveryCleanup(scan, hash(receiptBytes), json<DiscoveryCleanup>(evidencePath))) {
+      throw new UnsafeQueueState("Baseline process-tree cleanup not confirmed for discovery.");
+    }
+  }
+  return scan;
+}
+
+function classifyFocused(report: Report, target: QueueTarget, added?: AddedTest): Omit<FocusedMutation, "scan"> {
+  const matches = report.files[target.file]?.mutants.filter((mutant) => compareMutations(mutant, target) === 0);
+  if (matches?.length !== 1) return { status: "inconclusive" };
+  const { status: observed, killedBy } = matches[0]!;
+  if (observed === "Survived") return { status: "Survived", observed };
+  if (observed !== "Killed" || !added || !Array.isArray(killedBy)) return { status: "inconclusive", observed };
+  const suite = report.testFiles?.[added.file];
+  if (suite?.source !== added.text || !Array.isArray(suite.tests)) return { status: "inconclusive", observed };
+  const tests = suite.tests.filter((test) => test?.location?.start?.line === added.line && typeof test.name === "string" &&
+    (test.name === added.name || test.name.endsWith(` > ${added.name}`) || test.name === `${added.file} ${added.name}`));
+  if (tests.length !== 1 || typeof tests[0]!.id !== "string" || !killedBy.includes(tests[0]!.id)) {
+    return { status: "inconclusive", observed };
+  }
+  return { status: "Killed", observed, testIds: [tests[0]!.id] };
+}
+
+async function scanFocused(dir: string, target: QueueTarget, announce: (event: string, path: string) => void,
+  added?: AddedTest): Promise<FocusedMutation> {
+  const scan = await mutationScan(dir, announce, target);
+  let result: Omit<FocusedMutation, "scan"> = { status: "inconclusive" };
+  if (scan.reportSha256) {
+    try {
+      const parsed = loadMutationReport(scan.reportPath, scan.startedAt);
+      if (parsed.sha256 === scan.reportSha256) {
+        const match = classifyFocused(parsed.report, target, added);
+        result = usableScan(scan) ? match : { status: "inconclusive", observed: match.observed };
+      }
+    } catch { /* An unreadable or changed report is inconclusive. */ }
+  }
+  const receipt = { scan, ...result };
+  atomicWrite(join(dir, "verification.json"), JSON.stringify(receipt, null, 2) + "\n");
+  return receipt;
 }
 
 function renderQueueEdit(raw: unknown, candidate: QueueCandidate, suite: QueueSuite): { proposal: QueueProposal; updated: string } {
@@ -1122,7 +1417,10 @@ const newQueueProviderDeadlines = {
 } satisfies ModelStreamStallOptions & { timeoutMs: number; totalTimeoutMs: number };
 
 type QueueDispatch = ShiftDispatch & { reserveRound(round: number): boolean;
-  progress(progress: JobProgress, round?: number): void };
+  progress(progress: JobProgress, round?: number): void;
+  baselineFile: string;
+  mutationEvent(event: string, path: string, result?: FocusedMutation): void;
+};
 
 // Each result is stored before advancing. A reservation without a result is never replayed.
 async function reviewQueueRounds(rounds: QueueRound[], ops: {
@@ -1172,7 +1470,7 @@ async function runQueueJob(pass: Pass, candidate: QueueCandidate, baselineHash: 
   const beforeHash = hash(suite.text);
   const requireOriginal = () => {
     try {
-      if (read(queueFile(candidate.target.file)) !== candidate.source || hash(readFileSync(baseline)) !== baselineHash
+      if (read(queueFile(candidate.target.file)) !== candidate.source || hash(readFileSync(dispatch.baselineFile)) !== baselineHash
           || hash(read(queueFile(suite.path))) !== beforeHash) throw new Error("Inputs changed.");
     } catch { throw new UnsafeQueueState("Source, baseline, or test inputs changed; dispatch stopped."); }
   };
@@ -1262,9 +1560,26 @@ async function runQueueJob(pass: Pass, candidate: QueueCandidate, baselineHash: 
       }) });
     requireSuccess("Vitest", job.vitest);
     if (hash(read(queueFile(suite.path))) !== job.edit.afterHash) throw new UnsafeQueueState("Test file changed during verification.");
+    phase = "focused-stryker";
+    saveStage("focused-stryker-reserved");
+    const scanDir = mkdtempSync(join(dirname(pass.checkpoint), `job-${pass.slot}-stryker-`));
+    job.mutation = await scanFocused(scanDir, candidate.target, dispatch.mutationEvent, {
+      file: suite.path, name: `night-crew: ${accepted.proposal!.name}`.trimEnd(),
+      line: suite.text.split("\n").length + 2, text: updated,
+    });
+    saveStage("focused-stryker-completed");
+    if (hash(read(queueFile(suite.path))) !== job.edit.afterHash || read(queueFile(candidate.target.file)) !== candidate.source
+        || hash(readFileSync(dispatch.baselineFile)) !== baselineHash) {
+      throw new UnsafeQueueState("Inputs changed during focused Stryker verification.");
+    }
+    if (job.mutation.scan.process.cleanupReason && job.mutation.scan.process.termination !== "tree-kill-succeeded"
+        && !(job.mutation.scan.process.exitEvent && process.platform !== "win32")) {
+      throw new UnsafeQueueState("Could not confirm Stryker process cleanup; dispatch stopped.");
+    }
     job.outcome = "test-added-vitest-passed";
     job.edit.pending = false;
     saveStage(job.outcome);
+    dispatch.mutationEvent("mutation-verdict", join(scanDir, "verification.json"), job.mutation);
     return job.outcome;
   } catch (error) {
     job.outcome = "failed";
@@ -1283,7 +1598,7 @@ async function runQueueJob(pass: Pass, candidate: QueueCandidate, baselineHash: 
       }
     }
     saveStage("failed");
-    if (error instanceof UnsafeQueueState || phase === "test-application") {
+    if (error instanceof UnsafeQueueState || phase === "test-application" || phase === "focused-stryker") {
       throw new UnsafeQueueState("The job could not safely apply or verify its edit; dispatch stopped.");
     }
     return job.outcome;
@@ -1300,9 +1615,9 @@ async function schedule(duration: number, interval: number, heartbeat: number, e
   rehearsal: boolean, backlogCheck: (activeCheckpoint?: string) => ReturnType<typeof checkBacklog>, append: AppendEvent,
   checkpointFor: (slot: number) => string, skipForBudget: () => string | undefined, reserveSlot: (pass: Pass) => void,
   runSlot: (pass: Pass, candidate: QueueCandidate, baselineHash: string) => Promise<QueueOutcome | "rehearsed">,
-  single: boolean): Promise<void> {
+  single: boolean, lastStartedSlot = 0): Promise<void> {
   let nextHeartbeat = 0;
-  let nextPass = 0;
+  let nextPass = lastStartedSlot * interval;
   let active: string | undefined;
   let halted: string | undefined;
   let started = false;
@@ -1483,7 +1798,13 @@ function terminalProgress(print: (line: string) => void, resume?: { pass: Pass; 
       `${info.streamStall === undefined ? "" : ` | ${info.streamStall.phase} (${info.streamStall.thresholdMs} ms)`}`
     : info.category;
   return (entry: ShiftEvent) => {
-    if (!entry.passId || !entry.slot) return; // Includes heartbeats.
+    if (!entry.passId || !entry.slot) {
+      if (entry.event === "baseline-started" || entry.event === "baseline-ready" || entry.event === "baseline-reused" || entry.event === "baseline-failed") {
+        print(`${local(entry.at)} | ${entry.event}${entry.scanExecution ? ` | ${entry.scanExecution}` : ""}` +
+          `${entry.receiptPath ? ` | ${entry.receiptPath}` : ""}`);
+      }
+      return; // Includes heartbeats.
+    }
     if (entry.event === "pass-target-selected" && entry.target) {
       jobs.set(entry.passId, { target: entry.target, started: entry.elapsedMs });
     }
@@ -1494,6 +1815,8 @@ function terminalProgress(print: (line: string) => void, resume?: { pass: Pass; 
     switch (entry.event) {
       case "pass-target-selected": line("selected"); break;
       case "queue-resume-started": line("resumed"); break;
+      case "stryker-started": line("focused Stryker started"); break;
+      case "mutation-verdict": line(`focused Stryker: ${entry.mutationStatus} | ${entry.scanExecution}`); break;
       case "model-dispatch-reserved": line(`${entry.role === "coder" ? "writer" : "reviewer"} started${round}`); break;
       case "job-progress": {
         const progress = entry.progress;
@@ -1552,7 +1875,62 @@ function eventAppender(fd: number, runId: string, anchor: number, afterSave: (en
   };
 }
 
-async function runShift(rehearsal: boolean, single = false): Promise<void> {
+type ShiftPlan = { startedAt: string; baselineOwner: string; previous?: string };
+
+function shiftDirectory(name: string): string {
+  if (!/^run-[\w-]+$/.test(name)) throw new Error("Invalid shift run name.");
+  const dir = join(shifts, name);
+  if (!lstatSync(dir).isDirectory() || realpathSync(dir) !== dir) throw new Error("Unsafe shift run directory.");
+  return dir;
+}
+
+function shiftPlan(dir: string): ShiftPlan {
+  const path = join(dir, "shift-plan.json");
+  requireLocalArtifact(path);
+  const plan = json<ShiftPlan>(path);
+  if (!Number.isFinite(Date.parse(plan.startedAt))) throw new Error("Invalid shift start time.");
+  return plan;
+}
+
+function shiftHasSuccessor(name: string): boolean {
+  return readdirSync(shifts, { withFileTypes: true }).some((entry) => {
+    if (!entry.isDirectory() || !/^run-[\w-]+$/.test(entry.name) || !existsSync(join(shifts, entry.name, "shift-plan.json"))) return false;
+    return shiftPlan(shiftDirectory(entry.name)).previous === name;
+  });
+}
+
+function shiftHistory(name: string) {
+  const plan = shiftPlan(shiftDirectory(name));
+  const segments: { dir: string; events: ShiftEvent[] }[] = [];
+  const seen = new Set<string>();
+  let segment: string | undefined = name;
+  while (segment !== undefined) {
+    if (seen.has(segment) || seen.size >= maxPasses + 1) throw new Error("Invalid shift continuation chain.");
+    seen.add(segment);
+    const dir = shiftDirectory(segment);
+    const link = shiftPlan(dir);
+    if (link.startedAt !== plan.startedAt || link.baselineOwner !== plan.baselineOwner || (!link.previous && segment !== plan.baselineOwner)) {
+      throw new Error("Inconsistent shift continuation chain.");
+    }
+    const events = [join(dir, "events.jsonl"), join(dir, "resume-events.jsonl")].flatMap((path, index) => {
+      if (index && !existsSync(path)) return [];
+      requireLocalArtifact(path);
+      const data = read(path);
+      if (!data.endsWith("\n")) throw new Error("Incomplete shift event log; refusing to resume.");
+      return data.trimEnd().split("\n").map((line) => {
+        const event = JSON.parse(line) as ShiftEvent;
+        if (typeof event?.event !== "string") throw new Error("Invalid shift event log.");
+        return event;
+      });
+    });
+    segments.unshift({ dir, events });
+    segment = link.previous;
+  }
+  const events = segments.flatMap((item) => item.events);
+  return { plan, segments, events };
+}
+
+async function runShift(rehearsal: boolean, single = false, resumeName?: string): Promise<void> {
   const mode = rehearsal ? "rehearsal" : "production";
   const anchor = performance.now();
   const runId = randomUUID();
@@ -1562,9 +1940,20 @@ async function runShift(rehearsal: boolean, single = false): Promise<void> {
     return [{ checkpoint, target: job.target, report: job.stryker?.report, evidence: "legacy-stryker-proven-kill" }];
   });
   const historicalAttempts = historicalReviewerAttempts();
+  const history = resumeName ? shiftHistory(resumeName) : undefined;
+  const previously = history?.events ?? [];
+  const lastSlot = previously.reduce((slot, event) => event.event === "pass-started" ? Math.max(slot, event.slot ?? 0) : slot, 0);
+  if (history && (shiftHasSuccessor(resumeName!) || previously.some((event) => event.event === "shift-ended" ||
+      ((event.event === "slot-failed" || event.event === "slot-skipped") && event.reason?.startsWith("Dispatch halted"))) ||
+      Date.now() - Date.parse(history.plan.startedAt) >= 6 * hour || Date.now() < Date.parse(history.plan.startedAt))) {
+    throw new Error("Only the latest interrupted shift can resume, before its deadline and without a recorded dispatch halt.");
+  }
+  const reusedBaseline = history ? validatedBaseline(join(shiftDirectory(history.plan.baselineOwner), "baseline")) : undefined;
   const parent = rehearsal ? rehearsals : shifts;
   mkdirSync(parent, { recursive: true });
   const dir = mkdtempSync(join(parent, "run-"));
+  const plan: ShiftPlan = history ? { ...history.plan, previous: resumeName } : { startedAt: now(), baselineOwner: basename(dir) };
+  if (!rehearsal && !single) atomicWrite(join(dir, "shift-plan.json"), JSON.stringify(plan, null, 2) + "\n");
   const logPath = join(dir, "events.jsonl");
   const fd = openSync(logPath, "ax");
   const append = eventAppender(fd, runId, anchor, terminalProgress(console.log));
@@ -1573,19 +1962,44 @@ async function runShift(rehearsal: boolean, single = false): Promise<void> {
   const interval = single ? duration : rehearsal ? 10_000 : hour / 2;
   const heartbeat = rehearsal ? 5_000 : 60_000;
   const jobPath = (slot: number) => join(dir, `job-${slot}.json`);
-  const budget = queueBudget(append);
+  const budget = queueBudget(append, previously);
   try {
-    const start = append(single ? "queue-job-started" : rehearsal ? "rehearsal-started" : "shift-started");
-    const elapsed = () => performance.now() - anchor - start.elapsedMs;
+    const start = append(single ? "queue-job-started" : rehearsal ? "rehearsal-started" : resumeName ? "shift-resumed" : "shift-started");
+    const offset = resumeName ? Date.parse(start.at) - Date.parse(plan.startedAt) : 0;
+    const elapsed = () => offset + performance.now() - anchor - start.elapsedMs;
+    let baselineScan = reusedBaseline;
+    let baselineFailure: string | undefined;
+    if (reusedBaseline) {
+      append("baseline-reused", { receiptPath: join(dirname(reusedBaseline.reportPath), "receipt.json"), scanExecution: reusedBaseline.execution });
+    } else if (!rehearsal) {
+      const scanDir = join(dir, "baseline");
+      mkdirSync(scanDir);
+      let heartbeatFailure = false;
+      const beats = setInterval(() => { try { append("heartbeat"); } catch { heartbeatFailure = true; } }, heartbeat);
+      try {
+        baselineScan = await mutationScan(scanDir, (event, path) => append(event === "stryker-started" ? "baseline-started" :
+          "baseline-process-saved", { receiptPath: path }));
+        validatedBaseline(scanDir);
+        append("baseline-ready", { receiptPath: join(scanDir, "receipt.json"), scanExecution: baselineScan.execution });
+      } catch {
+        baselineFailure = "Fresh baseline failed validation or did not complete; no jobs dispatched.";
+        append("baseline-failed", { reason: baselineFailure, receiptPath: baselineScan ? join(scanDir, "receipt.json") : undefined,
+          scanExecution: baselineScan?.execution });
+      } finally {
+        clearInterval(beats);
+      }
+      if (heartbeatFailure) throw new UnsafeQueueState("Could not save startup heartbeat; dispatch stopped.");
+    }
     const skipForBudget = () => !rehearsal && !budget.room()
       ? "Fewer than two model requests remain for a coder/reviewer job" : undefined;
     let previousBaselineHash: string | null = null;
     const backlogCheck = (activeCheckpoint?: string) => {
-      const backlog = checkBacklog(mode, previousBaselineHash, activeCheckpoint);
+      const backlog = checkBacklog(mode, previousBaselineHash, activeCheckpoint, baselineScan?.reportPath,
+        baselineScan?.reportSha256 ?? undefined);
       previousBaselineHash = backlog.snapshot.reportSha256;
       return backlog;
     };
-    await schedule(duration, interval, heartbeat, elapsed, rehearsal, backlogCheck, append,
+    if (!baselineFailure) await schedule(duration, interval, heartbeat, elapsed, rehearsal, backlogCheck, append,
       jobPath, skipForBudget, (pass) => {
         if (!rehearsal && !budget.reserveRound(pass, 1)) throw new Error("Cannot reserve two shift model requests.");
       }, async (pass, candidate, baselineHash) => {
@@ -1603,30 +2017,37 @@ async function runShift(rehearsal: boolean, single = false): Promise<void> {
         return runQueueJob(pass, candidate, baselineHash, {
           checkpointSaved,
           progress: queueProgress(append, pass),
+          baselineFile: baselineScan!.reportPath,
+          mutationEvent: (event, receiptPath, result) => append(event, { ...pass, receiptPath,
+            mutationStatus: result?.status, scanExecution: result?.scan.execution }),
           reserveRound: (round) => elapsed() < duration && budget.reserveRound(pass, round),
           reserve(role, round = 1) {
             if (elapsed() >= duration) throw new Error("Shift dispatch deadline elapsed.");
             budget.reserve(pass, role, round);
           },
         });
-      }, single);
+      }, single, lastSlot);
     const end = append(single ? "queue-job-ended" : rehearsal ? "rehearsal-ended" : "shift-ended");
     const beforeCompletion = events();
-    const missing = missingStageEvents(dir, beforeCompletion);
-    const valid = !rehearsal && !missing.length && continuousShift(beforeCompletion, start, end);
+    const missing = [...(history?.segments.flatMap((segment) => missingStageEvents(segment.dir, segment.events)) ?? []),
+      ...missingStageEvents(dir, beforeCompletion)];
+    const valid = !rehearsal && !baselineFailure && !resumeName && !missing.length && continuousShift(beforeCompletion, start, end);
     if (!single) append(rehearsal ? missing.length ? "rehearsal-incomplete" : "rehearsal-completed" : valid ? "shift-completed" : "shift-incomplete");
-    const recorded = events();
+    const recorded = [...previously, ...events()];
     const jobs = recorded.filter((event) => !rehearsal && event.event === "slot-started" && event.checkpoint).map((event) => {
       const checkpoint = event.checkpoint!;
       const job = existsSync(checkpoint) ? json<QueueJob>(checkpoint) : undefined;
       return { slot: event.slot, checkpoint, target: job?.target, outcome: job?.outcome ?? "failed",
         reviewPath: job?.reviewPath, reviewDecisions: job?.rounds?.map(({ review }) => review?.decision ?? null),
-        failure: job?.failure, vitestExit: job?.vitest?.exitCode ?? null, mutantStatus: "unverified" };
+        failure: job?.failure, vitestExit: job?.vitest?.exitCode ?? null,
+        mutantStatus: job?.outcome === "test-added-vitest-passed" ? job.mutation?.status ?? "unverified" :
+          job?.mutation ? "inconclusive" : "unverified", focusedStryker: job?.mutation };
     });
     const failures = recorded.filter((event) => event.event === "slot-failed");
     const reportPath = join(dir, "morning-report.json");
     atomicWrite(reportPath, JSON.stringify({ mode: single ? "bounded-job" : mode, runId, pid: process.pid, logPath, startedAt: start.at,
-      endedAt: end.at, elapsedMs: end.elapsedMs - start.elapsedMs, validSixHourShift: valid,
+      endedAt: end.at, elapsedMs: offset + end.elapsedMs - start.elapsedMs, validSixHourShift: valid,
+      baseline: baselineScan, baselineFailure, previousRun: resumeName,
       heartbeatCount: recorded.filter((event) => event.event === "heartbeat").length,
       modelDispatches: recorded.filter((event) => event.event === "model-dispatch-reserved").length,
       modelRequestsAllocated: recorded.filter((event) => event.event === "job-budget-reserved")
@@ -1643,7 +2064,7 @@ async function runShift(rehearsal: boolean, single = false): Promise<void> {
       rehearsalSlots: rehearsal ? recorded.filter((event) => event.event === "slot-finished") : undefined,
     }, null, 2) + "\n");
     console.log(`Recorded ${mode} results at ${reportPath}`);
-    if (missing.length || failures.length || (!single && !rehearsal && !valid)) process.exitCode = 1;
+    if (baselineFailure || missing.length || failures.length || (!single && !rehearsal && !valid)) process.exitCode = 1;
   } finally {
     closeSync(fd);
   }
@@ -1675,7 +2096,17 @@ async function resumeQueueJob(runName: string, filename: string): Promise<void> 
   const source = read(queueFile(target.file));
   const suite = queueSuites().find(({ path, imports }) => path === job.testFile && [...imports.values()].includes(target.file));
   if (!suite) throw new Error("The original test suite is no longer supported.");
-  const previous = [...original, ...(existsSync(resumeLog) ? events(resumeLog) : [])];
+  const planPath = join(dir, "shift-plan.json");
+  let baselineFile = baseline;
+  let previous = [...original, ...(existsSync(resumeLog) ? events(resumeLog) : [])];
+  if (existsSync(planPath)) {
+    if (shiftHasSuccessor(runName)) throw new Error("This run already has a shift continuation; refusing a separate job resume.");
+    const history = shiftHistory(runName);
+    baselineFile = validatedBaseline(join(shiftDirectory(history.plan.baselineOwner), "baseline")).reportPath;
+    previous = history.events;
+  } else if (existsSync(join(dir, "baseline", "started.json"))) {
+    baselineFile = validatedBaseline(join(dir, "baseline")).reportPath;
+  }
   const pass = { slot: started.slot, passId: started.passId, checkpoint };
   const fd = openSync(resumeLog, "a");
   const anchor = performance.now();
@@ -1684,9 +2115,11 @@ async function resumeQueueJob(runName: string, filename: string): Promise<void> 
   try {
     const budget = queueBudget(append, previous);
     append("queue-resume-started", pass);
-    const outcome = await runQueueJob(pass, { target, source, suites: [suite] }, hash(readFileSync(baseline)), {
+    const outcome = await runQueueJob(pass, { target, source, suites: [suite] }, hash(readFileSync(baselineFile)), {
       checkpointSaved: observeQueueStage(append, pass),
-      progress: queueProgress(append, pass),
+      progress: queueProgress(append, pass), baselineFile,
+      mutationEvent: (event, receiptPath, result) => append(event, { ...pass, receiptPath,
+        mutationStatus: result?.status, scanExecution: result?.scan.execution }),
       reserveRound: (round) => budget.reserveRound(pass, round),
       reserve: (role, round = 1) => budget.reserve(pass, role, round),
     }, job);
@@ -1823,7 +2256,177 @@ function checkQueueModelFailures(): void {
   console.log("Queue model diagnostics check passed: unknown failure and safe terminal formatting.");
 }
 
+function checkMutationEvidence(): void {
+  const config = json<{ testRunner: string; vitest: { configFile: string }; mutate: string[];
+    tempDirName: string; symlinkNodeModules: boolean }>(join(root, "stryker.config.json"));
+  assert.equal(config.testRunner, "vitest");
+  assert.equal(checkedAppFile(config.vitest.configFile), join(app, "vitest.config.ts"));
+  assert.deepEqual(config.mutate.filter((pattern) => !pattern.startsWith("!")), ["src/**/*.ts"]);
+  assert.equal(config.tempDirName, ".stryker-tmp");
+  assert.equal(config.symlinkNodeModules, false);
+  const sandboxRequire = createRequire(join(app, config.tempDirName, "sandbox-probe", "package.json"));
+  const expectedModules = `${realpathSync(join(app, "node_modules"))}${sep}`;
+  assert(sandboxRequire.resolve("vitest/config").startsWith(expectedModules));
+  console.log("Stryker config check passed: app src scope and app Vitest resolution from the sandbox path.");
+
+  const scratch = mkdtempSync(join(tmpdir(), "night-crew-report-check-"));
+  try {
+    const reportPath = join(scratch, "mutation.json");
+    const startedAt = now();
+    assert.throws(() => loadMutationReport(reportPath, startedAt), { code: "ENOENT" });
+    atomicWrite(reportPath, "{}");
+    utimesSync(reportPath, 1, 1);
+    assert.throws(() => loadMutationReport(reportPath, startedAt), /Stale Stryker report/);
+    atomicWrite(reportPath, "{");
+    assert.throws(() => loadMutationReport(reportPath, startedAt), SyntaxError);
+  } finally {
+    rmSync(scratch, { recursive: true });
+  }
+  console.log("Stryker freshness checks passed: missing, stale, and partial JSON are rejected.");
+  const point = { line: 3, column: 5 };
+  const target = { file: "src/example.ts", location: { start: point, end: point }, mutatorName: "StringLiteral", replacement: "''" };
+  const added = { file: "tests/example.test.ts", name: "night-crew: example", line: 20, text: "example" };
+  const mutant = { ...target, id: "fresh-id", status: "Killed", killedBy: ["new-id"] };
+  const report: Report = { files: { [target.file]: { source: "", mutants: [mutant,
+    { ...mutant, id: "other-id", replacement: "other", status: "Survived" }] } },
+    testFiles: { [added.file]: { source: added.text, tests: [
+      { id: "old-id", name: added.name, location: { start: point } },
+      { id: "new-id", name: `${added.file} > ${added.name}`, location: { start: { line: added.line, column: 1 } } },
+    ] } } };
+  assert.deepEqual(classifyFocused(report, target, added), { status: "Killed", observed: "Killed", testIds: ["new-id"] });
+  mutant.killedBy = ["old-id"];
+  assert.deepEqual(classifyFocused(report, target, added), { status: "inconclusive", observed: "Killed" });
+  assert.equal(classifyFocused(report, { ...target, replacement: "unmatched" }, added).status, "inconclusive");
+  mutant.status = "Survived";
+  assert.deepEqual(classifyFocused(report, target, added), { status: "Survived", observed: "Survived" });
+  const receipt: Receipt = { argv: [], stdout: "", stderr: "", exitCode: 1, signal: null, strykerDone: true };
+  assert.equal(scanExecution(receipt), "failed");
+  assert.equal(scanExecution({ ...receipt, cleanupReason: "deadline", exitCode: null }), "timed-out");
+  assert.equal(scanExecution({ ...receipt, cleanupReason: "report-ready" }), "exit-unconfirmed");
+  const at = "2026-01-01T00:00:00.000Z";
+  const closed = { at, code: null, signal: "SIGKILL" };
+  const scan: MutationScan = {
+    startedAt: at, finishedAt: at, cwd: app, argv: [], configPath: "", reportPath: "", reportSha256: "report",
+    counts: { Killed: 1, Survived: 0, NoCoverage: 0, Timeout: 0, CompileError: 0, RuntimeError: 0, Ignored: 0 },
+    execution: "exit-unconfirmed", process: { argv: [], exitCode: null, signal: "SIGKILL", strykerDone: true,
+      cleanupReason: "report-ready", termination: "kill-requested", drainExpired: false, exitEvent: closed, closeEvent: closed },
+  };
+  const evidence: DiscoveryCleanup = { receiptSha256: "receipt", recordedAt: at, method: "host-process-inventory",
+    strykerPid: 123, visibleProcesses: 200, candidateProcesses: 0 };
+  assert(!usableScan(scan));
+  assert(!confirmedDiscoveryCleanup(scan, "receipt", undefined));
+  assert(!confirmedDiscoveryCleanup(scan, "other-receipt", evidence));
+  assert(!confirmedDiscoveryCleanup(scan, "receipt", { ...evidence, candidateProcesses: 1 }));
+  assert(confirmedDiscoveryCleanup(scan, "receipt", evidence));
+  assert.equal(scan.execution, "exit-unconfirmed");
+  assert.equal(scan.process.exitCode, null);
+  console.log("Stryker evidence checks passed: attribution, unconfirmed exits, and receipt-bound discovery cleanup evidence.");
+}
+
+async function checkMutationScan(baselineOnly: boolean): Promise<void> {
+  mkdirSync(shifts, { recursive: true });
+  const dir = mkdtempSync(join(shifts, "run-"));
+  const fd = openSync(join(dir, "events.jsonl"), "ax");
+  const append = eventAppender(fd, randomUUID(), performance.now(), () => {});
+  const announce = (event: string, receiptPath: string) => {
+    append(event, { receiptPath });
+    console.log(`${event}: ${receiptPath}`);
+  };
+  try {
+    append("mutation-check-started");
+    const baselineDir = join(dir, "baseline");
+    mkdirSync(baselineDir);
+    const scan = await mutationScan(baselineDir, announce);
+    const { output: _output, ...summary } = scan;
+    console.log(JSON.stringify(summary, null, 2));
+    validatedBaseline(baselineDir);
+    if (baselineOnly) {
+      append("mutation-check-finished");
+      return;
+    }
+    const { report } = loadMutationReport(scan.reportPath);
+    const target = Object.entries(report.files).flatMap(([file, result]) => result.mutants
+      .filter((mutant) => mutant.status === "Survived").map(({ location, mutatorName, replacement }) => ({ file, location, mutatorName, replacement })))[0];
+    if (!target) console.log("No survivor available for a focused probe.");
+    else {
+      const focused = await scanFocused(mkdtempSync(join(dir, "probe-stryker-")), target, announce);
+      append("mutation-verdict", { target, mutationStatus: focused.status, scanExecution: focused.scan.execution,
+        receiptPath: join(dirname(focused.scan.reportPath), "verification.json") });
+      console.log(JSON.stringify({ target, ...focused }, null, 2));
+      if (focused.status !== "Survived") process.exitCode = 1;
+    }
+    append("mutation-check-finished");
+  } catch (error) {
+    append("mutation-check-failed");
+    throw error;
+  } finally {
+    closeSync(fd);
+  }
+}
+
+async function checkFocusedBaseline(runName: string): Promise<void> {
+  const baselineScan = validatedBaseline(join(shiftDirectory(runName), "baseline"), true);
+  const { snapshot, candidates } = checkBacklog("production", null, undefined, baselineScan.reportPath, baselineScan.reportSha256!);
+  const target = candidates[0]?.target;
+  if (snapshot.eligibilityStatus !== "counted" || !target) throw new Error("No eligible survivor in the validated baseline.");
+
+  const runDir = mkdtempSync(join(shifts, "run-"));
+  const dir = join(runDir, "focused");
+  mkdirSync(dir);
+  const selection = { baseline: baselineScan.reportPath, baselineSha256: baselineScan.reportSha256, target };
+  atomicWrite(join(dir, "selection.json"), JSON.stringify(selection, null, 2) + "\n");
+  const fd = openSync(join(runDir, "events.jsonl"), "ax");
+  const append = eventAppender(fd, randomUUID(), performance.now(), () => {});
+  try {
+    append("focused-probe-selected", { target, receiptPath: join(dir, "selection.json") });
+    console.log(JSON.stringify(selection, null, 2));
+    const focused = await scanFocused(dir, target, (event, receiptPath) => {
+      append(event, { target, receiptPath });
+      console.log(`${event}: ${receiptPath}`);
+    });
+    append("mutation-verdict", { target, mutationStatus: focused.status, scanExecution: focused.scan.execution,
+      receiptPath: join(dir, "verification.json") });
+    const { scan: { output: _output, ...scan }, ...verdict } = focused;
+    console.log(JSON.stringify({ ...verdict, scan }, null, 2));
+    if (verdict.observed === undefined) process.exitCode = 1;
+  } finally {
+    closeSync(fd);
+  }
+}
+
+async function withQueueLock(action: () => Promise<void>): Promise<void> {
+  mkdirSync(work, { recursive: true });
+  // An OS-backed SQLite writer lock serializes invocations and is released on process death.
+  const lock = new DatabaseSync(join(work, "test-gap-job-lock.sqlite"));
+  try {
+    lock.exec("BEGIN IMMEDIATE");
+    await action();
+  } finally {
+    lock.close();
+  }
+}
+
 async function main(args: string[]): Promise<void> {
+  if (args.length === 2 && args[0] === "--check-mutation-focused") {
+    await withQueueLock(() => checkFocusedBaseline(args[1]!));
+    return;
+  }
+  if (args.length === 2 && args[0] === "--discover-mutation-baseline") {
+    const scan = validatedBaseline(join(shiftDirectory(args[1]!), "baseline"), true);
+    const { snapshot } = checkBacklog("production", null, undefined, scan.reportPath, scan.reportSha256!);
+    if (snapshot.eligibilityStatus !== "counted") throw new Error(`Baseline discovery unavailable: ${snapshot.eligibilityStatus}.`);
+    console.log(JSON.stringify({ reportPath: scan.reportPath, reportSha256: scan.reportSha256, execution: scan.execution,
+      exitCode: scan.process.exitCode, counts: scan.counts, backlog: snapshot }, null, 2));
+    return;
+  }
+  if (args.length === 1 && args[0] === "--check-mutation-evidence") {
+    checkMutationEvidence();
+    return;
+  }
+  if (args.length === 1 && (args[0] === "--check-mutation-scan" || args[0] === "--check-mutation-baseline")) {
+    await withQueueLock(() => checkMutationScan(args[0] === "--check-mutation-baseline"));
+    return;
+  }
   if (args.length === 1 && args[0] === "--check-queue-model-failures") {
     checkQueueModelFailures();
     return;
@@ -1866,6 +2469,7 @@ async function main(args: string[]): Promise<void> {
     return;
   }
   const shift = args.length === 1 && args[0] === "--shift";
+  const resumeShift = args.length === 2 && args[0] === "--resume-shift" ? args[1] : undefined;
   const single = args.length === 1 && args[0] === "--queue-job";
   const resumeQueue = args.length === 3 && args[0] === "--resume-queue-job";
   const second = args[0] === "--job" && args[1] === "second";
@@ -1876,8 +2480,8 @@ async function main(args: string[]): Promise<void> {
         : args[1] === "shift-OTcnXe-job-1" ? shiftRecoveryCheckpoint : undefined
     : undefined;
   const stopAfterApplied = second && args.length === 4 && args[2] === "--stop-after" && args[3] === "test-applied";
-  if (args.length !== 0 && !shift && !single && !resumeQueue && !third && !recoveryCheckpoint && !(second && args.length === 2) && !stopAfterApplied) {
-    throw new Error("Unsupported arguments. Use --shift, --shift-rehearsal, --queue-job, --resume-queue-job RUN JOB.json, --check-queue-model-failures, --check-queue-revision, --job second [--stop-after test-applied], --job third, --recover third|third-review-v2|shift-OTcnXe-job-1, --verify shift-OTcnXe-job-1, --inspect-run DIR, --check-local-runner, --check-review-parser, or --check-env-file PATH.");
+  if (args.length !== 0 && !shift && !resumeShift && !single && !resumeQueue && !third && !recoveryCheckpoint && !(second && args.length === 2) && !stopAfterApplied) {
+    throw new Error("Unsupported arguments. Use --shift, --resume-shift RUN, --shift-rehearsal, --check-mutation-evidence, --check-mutation-baseline, --check-mutation-scan, --check-mutation-focused RUN, --discover-mutation-baseline RUN, --queue-job, --resume-queue-job RUN JOB.json, --check-queue-model-failures, --check-queue-revision, --job second [--stop-after test-applied], --job third, --recover third|third-review-v2|shift-OTcnXe-job-1, --verify shift-OTcnXe-job-1, --inspect-run DIR, --check-local-runner, --check-review-parser, or --check-env-file PATH.");
   }
   const envFile = join(root, ".env");
   if (existsSync(envFile)) loadEnvFile(envFile);
@@ -1892,13 +2496,9 @@ async function main(args: string[]): Promise<void> {
     }
   }
 
-  mkdirSync(work, { recursive: true });
-  // An OS-backed SQLite writer lock serializes invocations and is released on process death.
-  const lock = new DatabaseSync(join(work, "test-gap-job-lock.sqlite"));
-  try {
-    lock.exec("BEGIN IMMEDIATE");
-    if (shift || single) {
-      await runShift(false, single);
+  await withQueueLock(async () => {
+    if (shift || resumeShift || single) {
+      await runShift(false, single, resumeShift);
     } else if (resumeQueue) {
       await resumeQueueJob(args[1]!, args[2]!);
     } else if (second) {
@@ -1910,9 +2510,7 @@ async function main(args: string[]): Promise<void> {
     } else {
       await runJob(firstCheckpoint);
     }
-  } finally {
-    lock.close();
-  }
+  });
 }
 
 try {

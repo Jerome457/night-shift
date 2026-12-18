@@ -1,0 +1,20 @@
+{
+  "packageManager": "npm",
+  "testRunner": "vitest",
+  "coverageAnalysis": "perTest",
+  "incremental": false,
+  "reporters": [
+    "json",
+    "clear-text",
+    "progress"
+  ],
+  "ignorePatterns": [
+    ".env*",
+    "**/.env*"
+  ],
+  "concurrency": 2,
+  "tempDirName": "D:\\hackathon\\my-night-shift\\runs\\run-psoT3o\\baseline\\scratch",
+  "jsonReporter": {
+    "fileName": "D:\\hackathon\\my-night-shift\\runs\\run-psoT3o\\baseline\\mutation.json"
+  }
+}

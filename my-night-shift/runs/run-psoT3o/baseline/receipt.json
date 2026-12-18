@@ -1,0 +1,42 @@
+{
+  "startedAt": "2026-12-18T14:27:13.830Z",
+  "cwd": "D:\\hackathon\\app",
+  "argv": [
+    "C:\\Program Files\\nodejs\\node.exe",
+    "node_modules/@stryker-mutator/core/bin/stryker.js",
+    "run",
+    "D:\\hackathon\\my-night-shift\\runs\\run-psoT3o\\baseline\\stryker.json"
+  ],
+  "configPath": "D:\\hackathon\\my-night-shift\\runs\\run-psoT3o\\baseline\\stryker.json",
+  "reportPath": "D:\\hackathon\\my-night-shift\\runs\\run-psoT3o\\baseline\\mutation.json",
+  "inputSha256": "00b8393a41f1e138f99611bc20233affcb36c8f9c1ff41612d3924b308bc43e9",
+  "finishedAt": "2026-12-18T14:37:13.922Z",
+  "process": {
+    "argv": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "node_modules/@stryker-mutator/core/bin/stryker.js",
+      "run",
+      "D:\\hackathon\\my-night-shift\\runs\\run-psoT3o\\baseline\\stryker.json"
+    ],
+    "exitCode": null,
+    "signal": "SIGKILL",
+    "exitEvent": {
+      "at": "2026-12-18T14:37:13.917Z",
+      "code": null,
+      "signal": "SIGKILL"
+    },
+    "closeEvent": {
+      "at": "2026-12-18T14:37:13.918Z",
+      "code": null,
+      "signal": "SIGKILL"
+    },
+    "drainExpired": false,
+    "error": "Timed out after 600000 ms.",
+    "strykerDone": false,
+    "termination": "kill-requested",
+    "cleanupReason": "deadline"
+  },
+  "execution": "timed-out",
+  "reportSha256": null,
+  "counts": null
+}

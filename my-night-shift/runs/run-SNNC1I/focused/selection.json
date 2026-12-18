@@ -1,0 +1,19 @@
+{
+  "baseline": "D:\\hackathon\\my-night-shift\\runs\\run-bdexoX\\baseline\\mutation.json",
+  "baselineSha256": "33e1d4b190356e2828870702c7d0dfe80ad4d30b03852129d00b9f0365fe5066",
+  "target": {
+    "file": "src/dates.ts",
+    "location": {
+      "end": {
+        "column": 32,
+        "line": 80
+      },
+      "start": {
+        "column": 29,
+        "line": 80
+      }
+    },
+    "mutatorName": "StringLiteral",
+    "replacement": "\"\""
+  }
+}

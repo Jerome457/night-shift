@@ -1,0 +1,203 @@
+{
+  "startedAt": "2026-12-18T14:55:49.870Z",
+  "cwd": "D:\\hackathon\\app",
+  "argv": [
+    "C:\\Program Files\\nodejs\\node.exe",
+    "node_modules/@stryker-mutator/core/bin/stryker.js",
+    "run",
+    "D:\\hackathon\\my-night-shift\\runs\\run-w7Rtck\\baseline\\stryker.json"
+  ],
+  "configPath": "D:\\hackathon\\my-night-shift\\runs\\run-w7Rtck\\baseline\\stryker.json",
+  "reportPath": "D:\\hackathon\\my-night-shift\\runs\\run-w7Rtck\\baseline\\mutation.json",
+  "inputSha256": "43a09e31203af936e3c4a6b3bcb08c29438cf9528df817b32c7a422a97966a2b",
+  "finishedAt": "2026-12-18T14:56:31.446Z",
+  "process": {
+    "argv": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "node_modules/@stryker-mutator/core/bin/stryker.js",
+      "run",
+      "D:\\hackathon\\my-night-shift\\runs\\run-w7Rtck\\baseline\\stryker.json"
+    ],
+    "exitCode": 0,
+    "signal": null,
+    "exitEvent": {
+      "at": "2026-12-18T14:56:31.434Z",
+      "code": 0,
+      "signal": null
+    },
+    "closeEvent": {
+      "at": "2026-12-18T14:56:31.439Z",
+      "code": 0,
+      "signal": null
+    },
+    "drainExpired": false,
+    "strykerDone": true
+  },
+  "execution": "exit-confirmed",
+  "processLog": "D:\\hackathon\\my-night-shift\\runs\\run-w7Rtck\\baseline\\process-output.json",
+  "output": {
+    "entries": [
+      {
+        "event": "output",
+        "at": "2026-12-18T14:56:31.226Z",
+        "stream": "stdout",
+        "text": "    ✘ LABEL_RULES > leaves security labels out of the ordinary rules [line 173] (covered 0)\r\n    ✓ findSecuritySignal > prefers a security label over security wording [line 181] (killed 1)\r\n    ~ findSecuritySignal > finds wording in the title, then the description [line 192] (covered 23)\r\n    ~ findSecuritySignal > recognises a CVE identifier [line 202] (covered 19)\r\n    ~ findSecuritySignal > does not flag Invalid credentials are rejected [line 212] (covered 13)\r\n    ~ findSecuritySignal > does not flag Memory leak in the worker [line 212] (covered 13)\r\n    ~ findSecuritySignal > does not flag The merge force push fails [line 212] (covered 13)\r\n    ~ findSecuritySignal > does not flag Customers cannot log in [line 212] (covered 13)\r\n    ~ findSecuritySignal > does not flag Remote control is unavailable [line 212] (covered 13)\r\n    ~ findSecuritySignal > covers the documented keyword list [line 216] (covered 19)\r\n    ~ findWorkaround > finds \"workaround\" [line 224] (covered 19)\r\n    ~ findWorkaround > finds \"work around\" [line 224] (covered 19)\r\n    ~ findWorkaround > finds \"mitigation\" [line 224] (covered 19)\r\n    ~ findWorkaround > finds \"temporary fix\" [line 224] (covered 19)\r\n    ✓ findWorkaround > prefers the title [line 229] (killed 2)\r\n    ✓ findWorkaround > returns null when no workaround is mentioned [line 236] (killed 2)\r\n    ✓ findWorkaround > ignores a negated workaround: There is no workaround. [line 248] (killed 1)\r\n    ✓ findWorkaround > ignores a negated workaround: No known workaround exists. [line 248] (killed 1)\r\n    ~ findWorkaround > ignores a negated workaround: We are without a workaround. [line 248] (covered 12)\r\n    ~ findWorkaround > ignores a negated workaround: We don't have a workaround yet. [line 248] (covered 12)\r\n    ~ findWorkaround > ignores a negated workaround: I can't find a workaround. [line 248] (covered 12)\r\n    ~ findWorkaround > ignores a negated workaround: Cannot work around this either. [line 248] (covered 12)\r\n    ~ findWorkaround > ignores a negated workaround: It is not possible to find a mitigation. [line 248] (covered 12)\r\n    ~ findWorkaround > ignores a negation in the title [line 252] (covered 12)\r\n    ~ findWorkaround > still finds a workaround in the other field when one mention is negated [line 256] (covered 19)\r\n    ~ findWorkaround > looks only at the words before the match, not after [line 267] (covered 19)\r\n    ✓ findWorkaround > does not let a negation in an earlier sentence reach the match [line 274] (killed 1)\r\n    ~ findWorkaround > stops looking back after 40 characters (negation 40 characters before) [line 280] (covered 12)\r\n    ~ findWorkaround > stops looking back after 40 characters (negation 41 characters before) [line 280] (covered 19)\r\n    ~ findWorkaround > stops looking back after 40 characters (negation 80 characters before) [line 280] (covered 19)\r\n  triage.test.ts\r\n    ✓ input validation > rejects a blank title [line 56] (killed 23)\r\n    ~ input validation > rejects a missing title [line 56] (covered 122)\r\n    ~ input validation > rejects a non-string description [line 56] (covered 139)\r\n    ~ input validation > rejects labels that are not an array [line 56] (covered 144)\r\n    ~ input validation > rejects a blank label [line 56] (covered 161)\r\n    ✓ input validation > rejects an unparseable date [line 56] (killed 16)\r\n    ✓ input validation > rejects a date without a timezone [line 56] (killed 1)\r\n    ✓ input validation > rejects a date after the reference time [line 56] (killed 3)\r\n    ✓ input validation > rejects a reference time that is an unparseable string [line 66] (killed 1)\r\n    ~ input validation > rejects a reference time that is a string without a timezone [line 66] (covered 23)\r\n    ✓ input validation > rejects a reference time that is an invalid Date [line 66] (killed 4)\r\n    ~ input validation > rejects a reference time that is a number [line 66] (covered 19)\r\n    ~ input validation > rejects a reference time that is null [line 66] (covered 19)\r\n    ✓ input validation > rejects staleDays -1 [line 70] (killed 5)\r\n    ✓ input validation > rejects staleDays null [line 70] (killed 2)\r\n    ~ input validation > rejects staleDays \"30\" [line 70] (covered 100)\r\n    ✓ input validation > accepts a reference time as a Date or an ISO string [line 77] (killed 81)\r\n    ✓ input validation > defaults to the current time and 90 stale days [line 84] (killed 13)\r\n    ✘ priorityFromScore > uses the documented thresholds [line 102] (covered 0)\r\n    ✓ priorityFromScore > maps a score of -3 to low [line 115] (killed 2)\r\n    ~ priorityFromScore > maps a score of 0 to low [line 115] (covered 14)\r\n    ~ priorityFromScore > maps a score of 1 to low [line 115] (covered 14)\r\n    ~ priorityFromScore > maps a score of 2 to medium [line 115] (covered 14)\r\n    ✓ priorityFromScore > maps a score of 3 to high [line 115] (killed 3)\r\n    ~ priorityFromScore > maps a score of 4 to high [line 115] (covered 10)\r\n    ✓ priorityFromScore > maps a score of 5 to critical [line 115] (killed 3)\r\n    ~ priorityFromScore > maps a score of 99 to critical [line 115] (covered 6)\r\n    ✓ text signals > defaults to low when nothing suggests impact [line 121] (killed 19)\r\n    ✓ text signals > scores \"The API is down\" as 4 (high) [line 211] (killed 9)\r\n    ~ text signals > scores \"Complete outage since 09:00\" as 4 (high) [line 211] (covered 238)\r\n    ~ text signals > scores \"Service unavailable for all users\" as 4 (high) [line 211] (covered 238)\r\n    ~ text signals > scores \"Host unreachable\" as 4 (high) [line 211] (covered 238)\r\n    ✓ text signals > scores \"Data loss after the migration\" as 4 (high) [line 211] (killed 2)\r\n    ~ text signals > scores \"Attachments come out corrupted\" as 4 (high) [line 211] (covered 238)\r\n    ✓ text signals > scores \"App crashes on launch\" as 3 (high) [line 211] (killed 1)\r\n    ~ text signals > scores \"The desktop client keeps crashing\" as 3 (high) [line 211] (covered 238)\r\n    ✓ text signals > scores \"Cannot export the report\" as 2 (medium) [line 211] (killed 1)\r\n    ~ text signals > scores \"Can't log in\" as 2 (medium) [line 211] (covered 242)\r\n    ~ text signals > scores \"The upload fails every time\" as 2 (medium) [line 211] (covered 242)\r\n    ✓ text signals > scores \"Need this ASAP\" as 1 (low) [line 211] (killed 1)\r\n    ✓ text signals > scores \"Happens in production\" as 1 (low) [line 211] (killed 1)\r\n    ✓ text signals > finds signals in the description [line 218] (killed 3)\r\n    ✓ text signals > counts a signal once, however often it is repeated [line 225] (killed 4)\r\n    ~ text signals > counts a signal found in both fields once, and reports the title [line 238] (covered 246)\r\n    ~ text signals > adds up distinct signals [line 245] (covered 244)\r\n    ~ text signals > matches whole words only, so \"Download progress bar is stuck\" scores nothing [line 257] (covered 207)\r\n    ~ text signals > matches whole words only, so \"The countdown timer drifts\" scores nothing [line 257] (covered 207)\r\n    ~ text signals > matches whole words only, so \"A crashed drone icon\" scores nothing [line 257] (covered 207)\r\n    ~ text signals > still finds the other signals in a title with partial words [line 264] (covered 242)\r\n    ~ text signals > maps \"Need this ASAP\" with labels [] to a score of 1 (low) [line 278] (covered 232)\r\n    ~ text signals > maps \"Cannot save\" with labels [] to a score of 2 (medium) [line 278] (covered 248)\r\n    ~ text signals > maps \"App crashes on launch\" with labels [] to a score of 3 (high) [line 278] (covered 244)\r\n    ~ text signals > maps \"API is down\" with labels [] to a score of 4 (high) [line 278] (covered 244)\r\n    ✓ text signals > maps \"API is down\" with labels [\"bug\"] to a score of 5 (critical) [line 278] (killed 7)\r\n    ✓ text signals > maps \"API is down\" with labels [\"bug\",\"regression\"] to a score of 6 (critical) [line 278] (killed 2)\r\n    ✓ text signals > explains why a positive score stays low [line 282] (killed 4)\r\n    ✓ labels > adds the weight of each known label once [line 290] (killed 7)\r\n    ~ labels > matches labels regardless of case, spacing and repetition [line 299] (covered 255)\r\n    ✓ labels > subtracts for low-priority labels [line 305] (killed 2)\r\n    ~ labels > can push the score below zero [line 316] (covered 251)\r\n    ✓ labels > ignores unknown labels [line 322] (killed 1)\r\n    ~ labels > combines labels with text signals [line 328] (covered 282)\r\n    ✓ priority label floors > priority label p0 lifts a quiet issue to critical [line 348] (killed 11)\r\n    ✓ priority label floors > priority label sev0 lifts a quiet issue to critical [line 348] (killed 3)\r\n    ✓ priority label floors > priority label blocker lifts a quiet issue to critical [line 348] (killed 3)\r\n    ✓ priority label floors > priority label critical lifts a quiet issue to critical [line 348] (killed 3)\r\n    ✓ priority label floors > priority label p1 lifts a quiet issue to high [line 348] (killed 3)\r\n    ✓ priority label floors > priority label sev1 lifts a quiet issue to high [line 348] (killed 3)\r\n    ✓ priority label floors > priority label high lifts a quiet issue to high [line 348] (killed 3)\r\n    ✓ priority label floors > priority label p2 lifts a quiet issue to medium [line 348] (killed 3)\r\n    ✓ priority label floors > priority label sev2 lifts a quiet issue to medium [line 348] (killed 3)\r\n    ✓ priority label floors > priority label medium lifts a quiet issue to medium [line 348] (killed 3)\r\n    ✓ priority label floors > uses the most urgent floor when priority labels conflict [line 358] (killed 7)\r\n    ✓ priority label floors > keeps a band that is already above the floor [line 364] (killed 2)\r\n    ✓ priority label floors > applies the floor after the workaround and staleness rules [line 370] (killed 15)\r\n    ~ priority label floors > treats p3 and p4 as hints rather than floors [line 387] (covered 289)\r\n    ~ workarounds > lowers the band by one level [line 400] (covered 254)\r\n    ✓ workarounds > finds a workaround in the title [line 411] (killed 2)\r\n    ~ workarounds > lowers a critical issue to high [line 419] (covered 250)\r\n    ✓ workarounds > leaves a low-priority issue alone [line 430] (killed 2)\r\n    ✓ workarounds > ignores a negated workaround [line 436] (killed 1)\r\n    ~ workarounds > stacks with staleness [line 442] (covered 257)\r\n    ~ staleness > leaves an issue below the threshold alone [line 457] (covered 243)\r\n    ~ staleness > does not round an issue up to the threshold [line 463] (covered 243)\r\n    ~ staleness > lowers by one level exactly at the threshold [line 471] (covered 247)\r\n    ~ staleness > lowers issues well past the threshold [line 477] (covered 243)\r\n    ✓ staleness > leaves a low-priority issue alone [line 483] (killed 2)\r\n    ~ staleness > uses the staleDays option [line 489] (covered 247)\r\n    ✓ staleness > treats every issue as stale when staleDays is 0 [line 497] (killed 1)\r\n    ✓ security override > is critical when the title mentions a vulnerability [line 505] (killed 11)\r\n    ~ security override > is critical when the description mentions a vulnerability [line 516] (covered 197)\r\n    ✓ security override > is critical when a security label is present, whatever its case [line 524] (killed 9)\r\n    ~ security override > reports the label rather than the wording [line 532] (covered 208)\r\n    ~ security override > cannot be lowered by staleness, workarounds or low-priority labels [line 537] (covered 242)\r\n    ~ security override > reports at least the critical threshold as its score [line 553] (covered 233)\r\n    ~ security override > keeps a higher ordinary score [line 558] (covered 223)\r\n    ~ security override > is not triggered by ordinary failures [line 564] (covered 245)\r\n    ~ result > starts with the suggested priority and joins every reason [line 576] (covered 282)\r\n    ~ result > reports the age of the issue [line 584] (covered 208)\r\n    ~ result > returns a new, equal result on every call [line 588] (covered 242)\r\n    ✓ triageIssues > returns one result per issue, in input order [line 604] (killed 2)\r\n    ~ triageIssues > returns an empty list for no issues [line 610] (covered 101)\r\n    ~ triageIssues > rejects the first invalid issue [line 614] (covered 244)\r\n    ~ triageIssues > rejects invalid options before looking at the issues [line 619] (covered 27)\r\n    ~ triageIssues > uses one reference time for every issue [line 623] (covered 239)\r\n\r\n[NoCoverage] MethodExpression\r\n"
+      },
+      {
+        "event": "output",
+        "at": "2026-12-18T14:56:31.226Z",
+        "stream": "stdout",
+        "text": "src/bin/issue-triage.ts:6:27\r\n-   process.exitCode = runCli(process.argv.slice(2), {\r\n+   process.exitCode = runCli(process.argv, {\r\n\r\n[NoCoverage] ObjectLiteral\r\nsrc/bin/issue-triage.ts:6:50\r\n-   process.exitCode = runCli(process.argv.slice(2), {\r\n-     readFile: (path) => readFileSync(path, 'utf8'),\r\n-     stdout: (text) => process.stdout.write(text),\r\n-     stderr: (text) => process.stderr.write(text),\r\n-   });\r\n+   process.exitCode = runCli(process.argv.slice(2), {});\r\n\r\n[NoCoverage] ArrowFunction\r\nsrc/bin/issue-triage.ts:7:13\r\n-     readFile: (path) => readFileSync(path, 'utf8'),\r\n+     readFile: () => undefined,\r\n\r\n[NoCoverage] StringLiteral\r\nsrc/bin/issue-triage.ts:7:42\r\n-     readFile: (path) => readFileSync(path, 'utf8'),\r\n+     readFile: (path) => readFileSync(path, \"\"),\r\n\r\n[NoCoverage] ArrowFunction\r\nsrc/bin/issue-triage.ts:8:11\r\n-     stdout: (text) => process.stdout.write(text),\r\n+     stdout: () => undefined,\r\n\r\n[NoCoverage] ArrowFunction\r\nsrc/bin/issue-triage.ts:9:11\r\n-     stderr: (text) => process.stderr.write(text),\r\n+     stderr: () => undefined,\r\n\r\n[Survived] StringLiteral\r\nsrc/cli.ts:35:17\r\n"
+      },
+      {
+        "event": "output",
+        "at": "2026-12-18T14:56:31.227Z",
+        "stream": "stdout",
+        "text": "-       this.name = 'CliUsageError';\r\n+       this.name = \"\";\r\nTests ran:\r\n    parseArgs > rejects []\r\n    parseArgs > rejects [\"a.json\",\"b.json\"]\r\n    parseArgs > rejects [\"--verbose\",\"a.json\"]\r\n"
+      },
+      {
+        "event": "output",
+        "at": "2026-12-18T14:56:31.227Z",
+        "stream": "stdout",
+        "text": "  and 31 more tests!\r\n\r\n\r\n[Survived] ConditionalExpression\r\nsrc/cli.ts:92:13\r\n-           if (value !== 'text' && value !== 'json') {\r\n+           if (true && value !== 'json') {\r\nTests ran:\r\n    parseArgs > reads options given as separate words, before or after the path\r\n    parseArgs > reads options written with =\r\n    parseArgs > rejects [\"a.json\",\"--format\",\"xml\"]\r\n  and 5 more tests!\r\n\r\n\r\n[Survived] StringLiteral\r\nsrc/cli.ts:92:23\r\n-           if (value !== 'text' && value !== 'json') {\r\n+           if (value !== \"\" && value !== 'json') {\r\nTests ran:\r\n    parseArgs > reads options given as separate words, before or after the path\r\n    parseArgs > reads options written with =\r\n    parseArgs > rejects [\"a.json\",\"--format\",\"xml\"]\r\n  and 5 more tests!\r\n\r\n\r\n"
+      },
+      {
+        "event": "output",
+        "at": "2026-12-18T14:56:31.227Z",
+        "stream": "stdout",
+        "text": "[Survived] MethodExpression\r\nsrc/cli.ts:102:13\r\n-           if (value.trim() === '' || !Number.isFinite(parsed) || parsed < 0) {\r\n+           if (value === '' || !Number.isFinite(parsed) || parsed < 0) {\r\nTests ran:\r\n    parseArgs > reads options given as separate words, before or after the path\r\n    parseArgs > reads options written with =\r\n    parseArgs > accepts decimal and large stale-day counts\r\n  and 6 more tests!\r\n\r\n\r\n[Survived] EqualityOperator\r\nsrc/cli.ts:102:64\r\n-           if (value.trim() === '' || !Number.isFinite(parsed) || parsed < 0) {\r\n+           if (value.trim() === '' || !Number.isFinite(parsed) || parsed <= 0) {\r\nTests ran:\r\n    parseArgs > reads options given as separate words, before or after the path\r\n    parseArgs > reads options written with =\r\n    parseArgs > accepts decimal and large stale-day counts\r\n  and 3 more tests!\r\n\r\n\r\n[Survived] Regex\r\nsrc/cli.ts:128:38\r\n-       parsed = JSON.parse(text.replace(/^\\uFEFF/, ''));\r\n+       parsed = JSON.parse(text.replace(/\\uFEFF/, ''));\r\nTests ran:\r\n    parseIssuesDocument > reads a top-level array\r\n    parseIssuesDocument > reads an object with an issues array\r\n    parseIssuesDocument > tolerates a byte-order mark and surrounding whitespace\r\n  and 28 more tests!\r\n\r\n\r\n"
+      },
+      {
+        "event": "output",
+        "at": "2026-12-18T14:56:31.227Z",
+        "stream": "stdout",
+        "text": "[Survived] ConditionalExpression\r\nsrc/cli.ts:134:5\r\n-       typeof parsed === 'object' && parsed !== null\r\n+       true && parsed !== null\r\nTests ran:\r\n    parseIssuesDocument > reads an object with an issues array\r\n    parseIssuesDocument > rejects null as the wrong shape\r\n    parseIssuesDocument > rejects true as the wrong shape\r\n  and 9 more tests!\r\n\r\n\r\n[Survived] ConditionalExpression\r\nsrc/cli.ts:156:7\r\n-     if (typeof raw === 'object' && raw !== null && !Array.isArray(raw)) {\r\n+     if (true && raw !== null && !Array.isArray(raw)) {\r\nTests ran:\r\n    runCli > prints a table sorted by priority, with a count header\r\n    runCli > uses singular wording for one issue and one day\r\n    runCli > prints JSON with the fields of the result\r\n  and 8 more tests!\r\n\r\n\r\n[Survived] ConditionalExpression\r\nsrc/cli.ts:158:9\r\n-       if (typeof title === 'string') return title.trim();\r\n+       if (true) return title.trim();\r\nTests ran:\r\n    runCli > prints a table sorted by priority, with a count header\r\n    runCli > uses singular wording for one issue and one day\r\n    runCli > prints JSON with the fields of the result\r\n  and 8 more tests!\r\n\r\n\r\n"
+      },
+      {
+        "event": "output",
+        "at": "2026-12-18T14:56:31.228Z",
+        "stream": "stdout",
+        "text": "[Survived] ConditionalExpression\r\nsrc/cli.ts:230:11\r\n"
+      },
+      {
+        "event": "output",
+        "at": "2026-12-18T14:56:31.228Z",
+        "stream": "stdout",
+        "text": "-         if (!(error instanceof TriageError)) throw error;\r\n+         if (false) throw error;\r\nTests ran:\r\n    runCli > reports invalid issues on stderr, still reports the valid ones, and exits 1\r\n    runCli > includes invalid issues in JSON output\r\n    runCli > exits 1 with nothing triaged when every issue is invalid\r\n\r\n\r\n[Survived] ArithmeticOperator\r\nsrc/cli.ts:236:91\r\n-       (a, b) => priorityRank(b.priority) - priorityRank(a.priority) || b.score - a.score || a.index - b.index,\r\n+       (a, b) => priorityRank(b.priority) - priorityRank(a.priority) || b.score - a.score || a.index + b.index,\r\nTests ran:\r\n    runCli > sorts by priority, then score, then file order\r\n\r\n\r\n"
+      },
+      {
+        "event": "output",
+        "at": "2026-12-18T14:56:31.228Z",
+        "stream": "stdout",
+        "text": "[Survived] StringLiteral\r\nsrc/dates.ts:42:16\r\n-       hourText = '00',\r\n+       hourText = \"\",\r\nTests ran:\r\n    input validation > rejects an unparseable date\r\n    parseIsoDate > reads a bare date as midnight UTC, whatever the host timezone\r\n    parseIsoDate > returns a Date\r\n  and 24 more tests!\r\n\r\n\r\n[Survived] StringLiteral\r\nsrc/dates.ts:43:18\r\n-       minuteText = '00',\r\n+       minuteText = \"\",\r\nTests ran:\r\n    input validation > rejects an unparseable date\r\n    parseIsoDate > reads a bare date as midnight UTC, whatever the host timezone\r\n    parseIsoDate > returns a Date\r\n  and 24 more tests!\r\n\r\n\r\n[Survived] StringLiteral\r\nsrc/dates.ts:44:18\r\n-       secondText = '00',\r\n+       secondText = \"\",\r\nTests ran:\r\n    input validation > rejects an unparseable date\r\n    parseIsoDate > reads a bare date as midnight UTC, whatever the host timezone\r\n    parseIsoDate > returns a Date\r\n  and 25 more tests!\r\n\r\n\r\n[Survived] StringLiteral\r\nsrc/dates.ts:46:12\r\n-       zone = 'Z',\r\n+       zone = \"\",\r\nTests ran:\r\n    input validation > rejects an unparseable date\r\n    parseIsoDate > reads a bare date as midnight UTC, whatever the host timezone\r\n    parseIsoDate > returns a Date\r\n  and 24 more tests!\r\n\r\n\r\n[Survived] StringLiteral\r\nsrc/dates.ts:47:12\r\n-       sign = '+',\r\n+       sign = \"\",\r\nTests ran:\r\n    input validation > rejects a blank title\r\n    input validation > rejects a missing title\r\n    input validation > rejects a non-string description\r\n  and 147 more tests!\r\n\r\n\r\n[Survived] StringLiteral\r\nsrc/dates.ts:48:22\r\n-       offsetHourText = '00',\r\n+       offsetHourText = \"\",\r\nTests ran:\r\n    input validation > rejects a blank title\r\n    input validation > rejects a missing title\r\n    input validation > rejects a non-string description\r\n  and 147 more tests!\r\n\r\n\r\n[Survived] StringLiteral\r\nsrc/dates.ts:49:24\r\n-       offsetMinuteText = '00',\r\n+       offsetMinuteText = \"\",\r\nTests ran:\r\n    input validation > rejects a blank title\r\n    input validation > rejects a missing title\r\n    input validation > rejects a non-string description\r\n  and 147 more tests!\r\n\r\n\r\n"
+      },
+      {
+        "event": "output",
+        "at": "2026-12-18T14:56:31.228Z",
+        "stream": "stdout",
+        "text": "[Survived] ConditionalExpression\r\nsrc/dates.ts:80:20\r\n-     const offsetMs = zone === 'Z' ? 0 : (sign === '-' ? -1 : 1) * (offsetHour * 60 + offsetMinute) * 60_000;\r\n+     const offsetMs = false ? 0 : (sign === '-' ? -1 : 1) * (offsetHour * 60 + offsetMinute) * 60_000;\r\nTests ran:\r\n    input validation > rejects a blank title\r\n    input validation > rejects a missing title\r\n    input validation > rejects a non-string description\r\n  and 145 more tests!\r\n\r\n\r\n[Survived] StringLiteral\r\nsrc/dates.ts:80:29\r\n-     const offsetMs = zone === 'Z' ? 0 : (sign === '-' ? -1 : 1) * (offsetHour * 60 + offsetMinute) * 60_000;\r\n+     const offsetMs = zone === \"\" ? 0 : (sign === '-' ? -1 : 1) * (offsetHour * 60 + offsetMinute) * 60_000;\r\n"
+      },
+      {
+        "event": "output",
+        "at": "2026-12-18T14:56:31.228Z",
+        "stream": "stdout",
+        "text": "Tests ran:\r\n    input validation > rejects a blank title\r\n    input validation > rejects a missing title\r\n    input validation > rejects a non-string description\r\n  and 145 more tests!\r\n\r\n\r\n[Survived] StringLiteral\r\nsrc/errors.ts:16:17\r\n-       this.name = 'TriageError';\r\n+       this.name = \"\";\r\nTests ran:\r\n    input validation > rejects a blank title\r\n    input validation > rejects a missing title\r\n    input validation > rejects a non-string description\r\n  and 90 more tests!\r\n\r\n\r\n"
+      },
+      {
+        "event": "output",
+        "at": "2026-12-18T14:56:31.229Z",
+        "stream": "stdout",
+        "text": "[Survived] StringLiteral\r\nsrc/normalize.ts:24:52\r\n-         throw new TriageError('INVALID_DESCRIPTION', 'Issue description must be a string.');\r\n+         throw new TriageError('INVALID_DESCRIPTION', \"\");\r\nTests ran:\r\n    input validation > rejects a non-string description\r\n    normalizeIssue > rejects the non-string description 42\r\n    normalizeIssue > rejects the non-string description true\r\n  and 2 more tests!\r\n\r\n\r\n"
+      },
+      {
+        "event": "output",
+        "at": "2026-12-18T14:56:31.229Z",
+        "stream": "stdout",
+        "text": "[Survived] StringLiteral\r\nsrc/normalize.ts:32:47\r\n-         throw new TriageError('INVALID_LABELS', 'Issue labels must be an array of non-empty strings.');\r\n+         throw new TriageError('INVALID_LABELS', \"\");\r\nTests ran:\r\n    input validation > rejects labels that are not an array\r\n    normalizeIssue > rejects labels that are a string\r\n    normalizeIssue > rejects labels that are an object\r\n  and 1 more test!\r\n\r\n\r\n[Survived] StringLiteral\r\nsrc/normalize.ts:36:49\r\n-           throw new TriageError('INVALID_LABELS', 'Issue labels must be an array of non-empty strings.');\r\n+           throw new TriageError('INVALID_LABELS', \"\");\r\nTests ran:\r\n    input validation > rejects a blank label\r\n    normalizeIssue > rejects labels that are containing a number\r\n    normalizeIssue > rejects labels that are containing null\r\n  and 3 more tests!\r\n\r\n\r\n[Survived] ConditionalExpression\r\nsrc/normalize.ts:43:7\r\n-     if (typeof createdAt !== 'string') {\r\n+     if (false) {\r\nTests ran:\r\n    input validation > rejects an unparseable date\r\n    input validation > rejects a date without a timezone\r\n    input validation > rejects a date after the reference time\r\n  and 114 more tests!\r\n\r\n\r\n[Survived] BlockStatement\r\nsrc/normalize.ts:43:38\r\n-     if (typeof createdAt !== 'string') {\r\n-       throw new TriageError('INVALID_DATE', 'createdAt must be an ISO-8601 date or date-time string.');\r\n-     }\r\n+     if (typeof createdAt !== 'string') {}\r\nTests ran:\r\n    normalizeIssue > rejects createdAt when it is missing\r\n    normalizeIssue > rejects createdAt when it is null\r\n    normalizeIssue > rejects createdAt when it is a number\r\n  and 1 more test!\r\n\r\n\r\n[Survived] StringLiteral\r\nsrc/normalize.ts:44:43\r\n-       throw new TriageError('INVALID_DATE', 'createdAt must be an ISO-8601 date or date-time string.');\r\n+       throw new TriageError('INVALID_DATE', \"\");\r\nTests ran:\r\n    normalizeIssue > rejects createdAt when it is missing\r\n    normalizeIssue > rejects createdAt when it is null\r\n    normalizeIssue > rejects createdAt when it is a number\r\n  and 1 more test!\r\n\r\n\r\n"
+      },
+      {
+        "event": "output",
+        "at": "2026-12-18T14:56:31.229Z",
+        "stream": "stdout",
+        "text": "[Survived] StringLiteral\r\nsrc/signals.ts:49:14\r\n-     textSignal('outage', 4, 'service outage', ['outage', 'down', 'unavailable', 'unreachable']),\r\n+     textSignal(\"\", 4, 'service outage', ['outage', 'down', 'unavailable', 'unreachable']),\r\nRan all tests for this mutant.\r\n\r\n[Survived] StringLiteral\r\nsrc/signals.ts:50:14\r\n-     textSignal('data-loss', 4, 'data loss or corruption', [\r\n+     textSignal(\"\", 4, 'data loss or corruption', [\r\nRan all tests for this mutant.\r\n\r\n[Survived] StringLiteral\r\nsrc/signals.ts:56:14\r\n-     textSignal('crash', 3, 'crash', ['crash', 'crashes', 'crashing']),\r\n+     textSignal(\"\", 3, 'crash', ['crash', 'crashes', 'crashing']),\r\nRan all tests for this mutant.\r\n\r\n"
+      },
+      {
+        "event": "output",
+        "at": "2026-12-18T14:56:31.229Z",
+        "stream": "stdout",
+        "text": "[Survived] StringLiteral\r\nsrc/signals.ts:57:14\r\n-     textSignal('blocking', 2, 'blocking failure', [\r\n+     textSignal(\"\", 2, 'blocking failure', [\r\nRan all tests for this mutant.\r\n\r\n[Survived] StringLiteral\r\nsrc/signals.ts:69:14\r\n-     textSignal('urgency', 1, 'explicit urgency', [\r\n+     textSignal(\"\", 1, 'explicit urgency', [\r\nRan all tests for this mutant.\r\n\r\n[Survived] StringLiteral\r\nsrc/signals.ts:76:14\r\n-     textSignal('production', 1, 'production or customer impact', [\r\n+     textSignal(\"\", 1, 'production or customer impact', [\r\nRan all tests for this mutant.\r\n\r\n"
+      },
+      {
+        "event": "output",
+        "at": "2026-12-18T14:56:31.229Z",
+        "stream": "stdout",
+        "text": "[Survived] StringLiteral\r\nsrc/signals.ts:109:3\r\n-     'security-incident',\r\n+     \"\",\r\nRan all tests for this mutant.\r\n\r\n[Survived] StringLiteral\r\nsrc/signals.ts:111:3\r\n-     'cve',\r\n+     \"\",\r\nRan all tests for this mutant.\r\n\r\n[Survived] ConditionalExpression\r\nsrc/signals.ts:128:10\r\n-     return floor === undefined ? { weight } : { weight, floor };\r\n+     return false ? { weight } : { weight, floor };\r\nRan all tests for this mutant.\r\n\r\n"
+      },
+      {
+        "event": "output",
+        "at": "2026-12-18T14:56:31.229Z",
+        "stream": "stdout",
+        "text": "[Survived] BlockStatement\r\nsrc/triage.ts:46:13\r\n-       } catch {\r\n-         throw new TriageError('INVALID_OPTIONS', 'options.now must be a Date or a valid ISO-8601 string.');\r\n-       }\r\n+       } catch {}\r\n"
+      },
+      {
+        "event": "output",
+        "at": "2026-12-18T14:56:31.229Z",
+        "stream": "stdout",
+        "text": "Tests ran:\r\n    input validation > rejects a reference time that is an unparseable string\r\n    input validation > rejects a reference time that is a string without a timezone\r\n    runCli > exits 2 for an unusable --now\r\n\r\n\r\n[Survived] StringLiteral\r\nsrc/triage.ts:53:46\r\n-       throw new TriageError('INVALID_OPTIONS', 'options.now must be a Date or a valid ISO-8601 string.');\r\n+       throw new TriageError('INVALID_OPTIONS', \"\");\r\nTests ran:\r\n    input validation > rejects a reference time that is an invalid Date\r\n    input validation > rejects a reference time that is a number\r\n    input validation > rejects a reference time that is null\r\n\r\n\r\n[Survived] ConditionalExpression\r\nsrc/triage.ts:55:7\r\n-     if (typeof staleDays !== 'number' || !Number.isFinite(staleDays) || staleDays < 0) {\r\n+     if (false || !Number.isFinite(staleDays) || staleDays < 0) {\r\nTests ran:\r\n    input validation > rejects a blank title\r\n    input validation > rejects a missing title\r\n    input validation > rejects a non-string description\r\n  and 99 more tests!\r\n\r\n\r\n[Survived] StringLiteral\r\nsrc/triage.ts:58:7\r\n-         'options.staleDays must be a finite number of days that is zero or more.',\r\n+         \"\",\r\nTests ran:\r\n    input validation > rejects staleDays -1\r\n    input validation > rejects staleDays null\r\n    input validation > rejects staleDays \"30\"\r\n  and 1 more test!\r\n\r\n\r\n"
+      },
+      {
+        "event": "output",
+        "at": "2026-12-18T14:56:31.230Z",
+        "stream": "stdout",
+        "text": "[Survived] StringLiteral\r\nsrc/triage.ts:117:20\r\n-     let floorLabel = '';\r\n+     let floorLabel = \"Stryker was here!\";\r\nTests ran:\r\n    input validation > accepts a reference time as a Date or an ISO string\r\n    input validation > defaults to the current time and 90 stale days\r\n    text signals > defaults to low when nothing suggests impact\r\n  and 85 more tests!\r\n\r\n\r\n[Survived] EqualityOperator\r\nsrc/triage.ts:123:20\r\n-         const verb = rule.weight > 0 ? 'adds' : 'subtracts';\r\n+         const verb = rule.weight >= 0 ? 'adds' : 'subtracts';\r\nTests ran:\r\n    text signals > maps \"API is down\" with labels [\"bug\"] to a score of 5 (critical)\r\n    text signals > maps \"API is down\" with labels [\"bug\",\"regression\"] to a score of 6 (critical)\r\n    labels > adds the weight of each known label once\r\n  and 13 more tests!\r\n\r\n\r\n"
+      },
+      {
+        "event": "output",
+        "at": "2026-12-18T14:56:31.230Z",
+        "stream": "stdout",
+        "text": "[Survived] ConditionalExpression\r\nsrc/triage.ts:126:9\r\n-       if (rule.floor !== undefined && (floor === undefined || priorityRank(rule.floor) > priorityRank(floor))) {\r\n+       if (true && (floor === undefined || priorityRank(rule.floor) > priorityRank(floor))) {\r\nTests ran:\r\n    text signals > maps \"API is down\" with labels [\"bug\"] to a score of 5 (critical)\r\n    text signals > maps \"API is down\" with labels [\"bug\",\"regression\"] to a score of 6 (critical)\r\n    labels > adds the weight of each known label once\r\n  and 26 more tests!\r\n\r\n\r\n[Survived] ConditionalExpression\r\nsrc/triage.ts:126:38\r\n-       if (rule.floor !== undefined && (floor === undefined || priorityRank(rule.floor) > priorityRank(floor))) {\r\n+       if (rule.floor !== undefined && (false || priorityRank(rule.floor) > priorityRank(floor))) {\r\nTests ran:\r\n    priority label floors > priority label p0 lifts a quiet issue to critical\r\n    priority label floors > priority label sev0 lifts a quiet issue to critical\r\n    priority label floors > priority label blocker lifts a quiet issue to critical\r\n  and 10 more tests!\r\n\r\n\r\n[Survived] EqualityOperator\r\nsrc/triage.ts:126:61\r\n-       if (rule.floor !== undefined && (floor === undefined || priorityRank(rule.floor) > priorityRank(floor))) {\r\n+       if (rule.floor !== undefined && (floor === undefined || priorityRank(rule.floor) >= priorityRank(floor))) {\r\nTests ran:\r\n    priority label floors > uses the most urgent floor when priority labels conflict\r\n\r\n\r\n[Survived] ConditionalExpression\r\nsrc/triage.ts:165:7\r\n-     if (floor !== undefined && priorityRank(floor) > priorityRank(priority)) {\r\n+     if (true && priorityRank(floor) > priorityRank(priority)) {\r\nTests ran:\r\n    input validation > accepts a reference time as a Date or an ISO string\r\n    input validation > defaults to the current time and 90 stale days\r\n    text signals > defaults to low when nothing suggests impact\r\n  and 78 more tests!\r\n\r\n\r\n[Survived] EqualityOperator\r\nsrc/triage.ts:165:30\r\n-     if (floor !== undefined && priorityRank(floor) > priorityRank(priority)) {\r\n+     if (floor !== undefined && priorityRank(floor) >= priorityRank(priority)) {\r\nTests ran:\r\n    priority label floors > priority label p0 lifts a quiet issue to critical\r\n    priority label floors > priority label sev0 lifts a quiet issue to critical\r\n    priority label floors > priority label blocker lifts a quiet issue to critical\r\n  and 10 more tests!\r\n\r\n\r\nRan 19.54 tests per mutant on average.\r\n"
+      },
+      {
+        "event": "output",
+        "at": "2026-12-18T14:56:31.232Z",
+        "stream": "stdout",
+        "text": "------------------|------------------|----------|-----------|------------|----------|----------|\r\n                  | % Mutation score |          |           |            |          |          |\r\nFile              |  total | covered | # killed | # timeout | # survived | # no cov | # errors |\r\n------------------|--------|---------|----------|-----------|------------|----------|----------|\r\nAll files         |  93.67 |   94.34 |      783 |         1 |         47 |        6 |        0 |\r\n bin              |   0.00 |    0.00 |        0 |         0 |          0 |        6 |        0 |\r\n  issue-triage.ts |   0.00 |    0.00 |        0 |         0 |          0 |        6 |        0 |\r\n cli.ts           |  95.20 |   95.20 |      217 |         1 |         11 |        0 |        0 |\r\n dates.ts         |  92.56 |   92.56 |      112 |         0 |          9 |        0 |        0 |\r\n errors.ts        |  50.00 |   50.00 |        1 |         0 |          1 |        0 |        0 |\r\n normalize.ts     |  93.68 |   93.68 |       89 |         0 |          6 |        0 |        0 |\r\n signals.ts       |  95.91 |   95.91 |      211 |         0 |          9 |        0 |        0 |\r\n triage.ts        |  93.25 |   93.25 |      152 |         0 |         11 |        0 |        0 |\r\n types.ts         | 100.00 |  100.00 |        1 |         0 |          0 |        0 |        0 |\r\n------------------|--------|---------|----------|-----------|------------|----------|----------|\r\n"
+      },
+      {
+        "event": "output",
+        "at": "2026-12-18T14:56:31.234Z",
+        "stream": "stdout",
+        "text": "\u001b[32m20:26:31 (24524) INFO JsonReporter\u001b[39m Your report can be found at: file:///D:/hackathon/my-night-shift/runs/run-w7Rtck/baseline/mutation.json\n"
+      },
+      {
+        "event": "output",
+        "at": "2026-12-18T14:56:31.234Z",
+        "stream": "stdout",
+        "text": "\u001b[32m20:26:31 (24524) INFO MutationTestExecutor\u001b[39m Done in 40 seconds.\n"
+      },
+      {
+        "event": "exit",
+        "at": "2026-12-18T14:56:31.434Z",
+        "code": 0,
+        "signal": null
+      },
+      {
+        "event": "close",
+        "at": "2026-12-18T14:56:31.439Z",
+        "code": 0,
+        "signal": null
+      }
+    ],
+    "truncated": true
+  },
+  "reportSha256": "1bee67dd438098e18a152b6b4bbe2630a3e1d6b0685495dc659fdd9ba430ab49",
+  "counts": {
+    "Killed": 783,
+    "Survived": 47,
+    "NoCoverage": 6,
+    "Timeout": 1,
+    "CompileError": 0,
+    "RuntimeError": 0,
+    "Ignored": 0
+  }
+}

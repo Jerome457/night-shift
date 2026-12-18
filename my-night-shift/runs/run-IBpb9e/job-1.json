@@ -1,0 +1,125 @@
+{
+  "version": 3,
+  "updatedAt": "2026-12-18T14:53:37.315Z",
+  "stages": [
+    {
+      "stage": "selected",
+      "at": "2026-12-18T14:49:47.013Z"
+    },
+    {
+      "stage": "round-1-model-dispatch-reserved",
+      "at": "2026-12-18T14:49:47.046Z"
+    },
+    {
+      "stage": "proposal-saved",
+      "at": "2026-12-18T14:51:01.693Z"
+    },
+    {
+      "stage": "round-1-review-dispatch-reserved",
+      "at": "2026-12-18T14:51:01.705Z"
+    },
+    {
+      "stage": "review-decision-saved",
+      "at": "2026-12-18T14:51:11.654Z"
+    },
+    {
+      "stage": "round-2-model-dispatch-reserved",
+      "at": "2026-12-18T14:51:11.668Z"
+    },
+    {
+      "stage": "revised-proposal-saved",
+      "at": "2026-12-18T14:53:27.841Z"
+    },
+    {
+      "stage": "round-2-review-dispatch-reserved",
+      "at": "2026-12-18T14:53:27.850Z"
+    },
+    {
+      "stage": "revision-review-decision-saved",
+      "at": "2026-12-18T14:53:37.303Z"
+    },
+    {
+      "stage": "rejected-twice",
+      "at": "2026-12-18T14:53:37.313Z"
+    },
+    {
+      "stage": "rejected",
+      "at": "2026-12-18T14:53:37.315Z"
+    }
+  ],
+  "target": {
+    "file": "src/dates.ts",
+    "location": {
+      "end": {
+        "column": 32,
+        "line": 80
+      },
+      "start": {
+        "column": 29,
+        "line": 80
+      }
+    },
+    "mutatorName": "StringLiteral",
+    "replacement": "\"\""
+  },
+  "testFile": "tests/dates.test.ts",
+  "inputs": {
+    "source": "fe6f37016c8ec74e868eb0a668b39421489c2e377199ea1274e273cace3f75ad",
+    "baseline": "ed74b83990486d42b9c67d281044c5db171e860e48de8d8545c264848f468fbf",
+    "test": "4a6fded1864236d51adcd20c19ee8b01d5cf111735848d39475a65adb40a4547"
+  },
+  "rounds": [
+    {
+      "requestStartedAt": "2026-12-18T14:49:47.046Z",
+      "proposal": {
+        "path": "tests/dates.test.ts",
+        "name": "treats an explicit Z timezone as a zero offset",
+        "symbol": "parseIsoDate",
+        "invoke": "call",
+        "args": [
+          {
+            "value": "2024-03-05T10:15:30Z"
+          }
+        ],
+        "assertion": {
+          "kind": "equal",
+          "path": [
+            "toISOString"
+          ],
+          "expected": "2024-03-05T10:15:30.000Z"
+        }
+      },
+      "reviewRequestStartedAt": "2026-12-18T14:51:01.705Z",
+      "review": {
+        "decision": "reject",
+        "reason": "The test compares the `toISOString` function itself with a string instead of calling it, so it fails on the original. It also duplicates the existing exact `2024-03-05T10:15:30Z` coverage."
+      }
+    },
+    {
+      "requestStartedAt": "2026-12-18T14:51:11.668Z",
+      "proposal": {
+        "path": "tests/dates.test.ts",
+        "name": "treats an explicit Z timezone as a zero offset with fractional seconds",
+        "symbol": "parseIsoDate",
+        "invoke": "call",
+        "args": [
+          {
+            "value": "2024-07-08T09:10:11.12Z"
+          }
+        ],
+        "assertion": {
+          "kind": "equal",
+          "path": [],
+          "expected": "2024-07-08T09:10:11.120Z"
+        }
+      },
+      "reviewRequestStartedAt": "2026-12-18T14:53:27.850Z",
+      "review": {
+        "decision": "reject",
+        "reason": "The assertion compares a Date object to a string with toEqual, so it fails on the original. It also duplicates existing fractional-second/Z coverage and cannot distinguish this behaviorally equivalent mutant."
+      }
+    }
+  ],
+  "reviewPath": "rejected-twice",
+  "outcome": "rejected"
+}

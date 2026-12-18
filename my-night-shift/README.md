@@ -101,3 +101,11 @@ Sandbox: local, network none cannot be enforced on this host (no network confine
 - Operate: ready. Workflow/run trace receipt exists
 - Learn: ready. Learning signals remain supervised or explicitly disabled
 - Ship: needs_review. Development release record exists and production promotion remains gated
+
+## Shift mutation checks
+
+New shifts run Stryker once before selecting a target. The crew owns the config and the `runs/run-*/baseline/` receipts. Stryker runs from `../app`, mutates its `src/` TypeScript, and uses the app’s `vitest.config.ts`. Its scratch directory stays under the app so Vitest can resolve the app’s dependencies without creating Windows junctions. Child stdout and stderr stream to the terminal, with a bounded timestamped tail and separate exit and close events in the receipt. A failed or invalid baseline stops dispatch before the first pass. An interrupted shift can continue with `npm.cmd start -- --resume-shift run-<id>`: the continuation writes a new run directory, revalidates the original baseline, keeps the original deadline and accounted request budget, and skips passes already started. It does not count as an uninterrupted six-hour shift. If the original baseline never completed, start a new shift instead of reusing a partial report.
+
+After Vitest passes, the queue writes a focused Stryker receipt and verdict under `runs/run-*/job-*-stryker-*/`. A kill counts only when the exact selected mutation and the newly appended test are linked in the fresh report. The receipt distinguishes mutation verdict from process exit. On Windows, a complete report followed by forced cleanup can be `exit-unconfirmed`, never a fabricated exit `0`. A Vitest-passing test can remain even when its mutation verdict is `Survived` or `inconclusive`.
+
+For a bounded check with no agents, `npm.cmd start -- --check-mutation-evidence` checks classification in memory; `npm.cmd start -- --check-mutation-scan` runs a real full scan and, if it finds a survivor, one focused probe without applying a test. The latter writes a new run directory and does not load credentials or start a shift.

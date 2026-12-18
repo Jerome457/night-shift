@@ -1,0 +1,31 @@
+{
+  "packageManager": "npm",
+  "testRunner": "vitest",
+  "vitest": {
+    "configFile": "vitest.config.ts"
+  },
+  "mutate": [
+    "src/**/*.ts",
+    "!src/**/__tests__/**",
+    "!src/**/*.[tT]est.ts",
+    "!src/**/*.[sS]pec.ts"
+  ],
+  "tempDirName": ".stryker-tmp",
+  "symlinkNodeModules": false,
+  "coverageAnalysis": "perTest",
+  "incremental": false,
+  "reporters": [
+    "json",
+    "clear-text",
+    "progress"
+  ],
+  "ignorePatterns": [
+    ".env*",
+    "**/.env*"
+  ],
+  "concurrency": 2,
+  "jsonReporter": {
+    "fileName": "D:\\hackathon\\my-night-shift\\runs\\run-SNNC1I\\focused\\mutation.json"
+  },
+  "disableBail": true
+}
