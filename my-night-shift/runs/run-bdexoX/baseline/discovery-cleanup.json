@@ -1,8 +1,0 @@
-{
-  "receiptSha256": "28ef43fe9da2f978a26523339b4e414b592b8ddd01ca88cedafab91a9e9cf183",
-  "recordedAt": "2026-12-18T14:45:00.371Z",
-  "method": "host-process-inventory",
-  "strykerPid": 16968,
-  "visibleProcesses": 295,
-  "candidateProcesses": 0
-}

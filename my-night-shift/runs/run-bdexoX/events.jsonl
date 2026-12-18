@@ -1,4 +1,0 @@
-{"event":"mutation-check-started","runId":"89daf68e-0df4-4ee2-9c2f-45796f259add","pid":13244,"at":"2026-12-18T14:41:20.911Z","elapsedMs":0.13419999999996435}
-{"event":"stryker-started","runId":"89daf68e-0df4-4ee2-9c2f-45796f259add","pid":13244,"at":"2026-12-18T14:41:20.923Z","elapsedMs":12.41989999999987,"receiptPath":"D:\\hackathon\\my-night-shift\\runs\\run-bdexoX\\baseline\\started.json"}
-{"event":"stryker-finished","runId":"89daf68e-0df4-4ee2-9c2f-45796f259add","pid":13244,"at":"2026-12-18T14:42:21.886Z","elapsedMs":60970.168000000005,"receiptPath":"D:\\hackathon\\my-night-shift\\runs\\run-bdexoX\\baseline\\receipt.json"}
-{"event":"mutation-check-failed","runId":"89daf68e-0df4-4ee2-9c2f-45796f259add","pid":13244,"at":"2026-12-18T14:42:21.894Z","elapsedMs":60978.2203}

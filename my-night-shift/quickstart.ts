@@ -1211,6 +1211,8 @@ async function mutationScan(dir: string, announce: (event: string, path: string)
   const inputSha256 = target ? undefined : baselineInputHash();
   // Keep Stryker's sandbox below app so dependency resolution reaches app/node_modules without Windows junctions.
   const config = { ...json<object>(join(root, "stryker.config.json")), concurrency: 2,
+    // Output-only settings belong in the generated config so existing baseline fingerprints stay valid.
+    clearTextReporter: { reportTests: false, reportMutants: false, reportScoreTable: true },
     jsonReporter: { fileName: reportPath }, ...(target ? { disableBail: true } : {}) };
   if (existsSync(reportPath)) throw new UnsafeQueueState("Refusing a pre-existing Stryker report.");
   const args = [strykerCli, "run", configPath];
@@ -1786,7 +1788,8 @@ function observeQueueStage(append: AppendEvent, pass: Pass): CheckpointObserver 
 }
 
 function terminalProgress(print: (line: string) => void, resume?: { pass: Pass; target: QueueTarget }) {
-  const jobs = new Map<string, { target: QueueTarget; started: number; failure?: QueueFailure }>();
+  const jobs = new Map<string, { target: QueueTarget; started: number; failure?: QueueFailure;
+    mutationStatus?: FocusedMutation["status"] }>();
   if (resume) jobs.set(resume.pass.passId, { target: resume.target, started: 0 });
   const clock = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZoneName: "short" });
   const local = (at: string) => clock.format(new Date(at));
@@ -1816,7 +1819,10 @@ function terminalProgress(print: (line: string) => void, resume?: { pass: Pass; 
       case "pass-target-selected": line("selected"); break;
       case "queue-resume-started": line("resumed"); break;
       case "stryker-started": line("focused Stryker started"); break;
-      case "mutation-verdict": line(`focused Stryker: ${entry.mutationStatus} | ${entry.scanExecution}`); break;
+      case "mutation-verdict":
+        if (job) job.mutationStatus = entry.mutationStatus;
+        line(`focused Stryker: ${entry.mutationStatus} | ${entry.scanExecution}`);
+        break;
       case "model-dispatch-reserved": line(`${entry.role === "coder" ? "writer" : "reviewer"} started${round}`); break;
       case "job-progress": {
         const progress = entry.progress;
@@ -1829,10 +1835,14 @@ function terminalProgress(print: (line: string) => void, resume?: { pass: Pass; 
       }
       case "slot-finished":
       case "slot-failed":
-      case "queue-resume-finished":
-        line(`job ${entry.result}${entry.result === "failed" ? ` | ${failure(job?.failure ?? { category: "runtime-failed" })}` : ""}` +
+      case "queue-resume-finished": {
+        const result = entry.result === "test-added-vitest-passed"
+          ? `completed: Vitest passed${job?.mutationStatus ? `, mutant ${job.mutationStatus}` : ""}`
+          : entry.result;
+        line(`job ${result}${entry.result === "failed" ? ` | ${failure(job?.failure ?? { category: "runtime-failed" })}` : ""}` +
           `${job ? ` | ${duration(entry.elapsedMs - job.started)}` : ""}`);
         break;
+      }
       case "slot-skipped": line(`skipped: ${entry.reason}`); break;
       case "pass-finished":
         line(entry.nextPassAt ? `next pass at ${local(entry.nextPassAt)}` : "no next pass");
@@ -1863,6 +1873,13 @@ function checkTerminalProgress(): void {
     " | pass 1 | src/example.ts:42 | job failed | wire-http | appAborted=false | HTTP 429 | 3 ms",
   ]);
   assert.match(lines[4]!, / \| pass 1 \| src\/example\.ts:42 \| next pass at \d\d:\d\d:\d\d/);
+  for (const mutationStatus of ["Killed", "Survived", "inconclusive"] as const) {
+    print({ ...entry, event: "pass-target-selected", target: { file: "src/example.ts", location: { start: point, end: point },
+      mutatorName: "StringLiteral", replacement: "not logged" } });
+    print({ ...entry, event: "mutation-verdict", mutationStatus, scanExecution: "exit-confirmed" });
+    print({ ...entry, event: "slot-finished", elapsedMs: 53, result: "test-added-vitest-passed" });
+    assert(lines.at(-1)?.endsWith(` | job completed: Vitest passed, mutant ${mutationStatus} | 3 ms`));
+  }
 }
 
 function eventAppender(fd: number, runId: string, anchor: number, afterSave: (entry: ShiftEvent) => void): AppendEvent {
