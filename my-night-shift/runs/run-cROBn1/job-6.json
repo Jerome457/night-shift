@@ -1,0 +1,37 @@
+{
+  "version": 2,
+  "updatedAt": "2026-12-18T02:18:08.773Z",
+  "stages": [
+    {
+      "stage": "selected",
+      "at": "2026-12-18T02:16:38.759Z"
+    },
+    {
+      "stage": "model-dispatch-reserved",
+      "at": "2026-12-18T02:16:38.772Z"
+    },
+    {
+      "stage": "failed",
+      "at": "2026-12-18T02:18:08.773Z"
+    }
+  ],
+  "target": {
+    "file": "src/cli.ts",
+    "location": {
+      "end": {
+        "column": 30,
+        "line": 156
+      },
+      "start": {
+        "column": 7,
+        "line": 156
+      }
+    },
+    "mutatorName": "ConditionalExpression",
+    "replacement": "true"
+  },
+  "testFile": "tests/cli.test.ts",
+  "requestStartedAt": "2026-12-18T02:16:38.772Z",
+  "outcome": "failed",
+  "failure": "writer-or-proposal"
+}

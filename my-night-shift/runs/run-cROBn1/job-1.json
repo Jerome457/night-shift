@@ -1,0 +1,72 @@
+{
+  "version": 2,
+  "updatedAt": "2026-12-17T23:47:00.698Z",
+  "stages": [
+    {
+      "stage": "selected",
+      "at": "2026-12-17T23:46:38.129Z"
+    },
+    {
+      "stage": "model-dispatch-reserved",
+      "at": "2026-12-17T23:46:38.173Z"
+    },
+    {
+      "stage": "proposal-saved",
+      "at": "2026-12-17T23:46:53.706Z"
+    },
+    {
+      "stage": "review-dispatch-reserved",
+      "at": "2026-12-17T23:46:53.722Z"
+    },
+    {
+      "stage": "review-decision-saved",
+      "at": "2026-12-17T23:47:00.690Z"
+    },
+    {
+      "stage": "rejected",
+      "at": "2026-12-17T23:47:00.698Z"
+    }
+  ],
+  "target": {
+    "file": "src/cli.ts",
+    "location": {
+      "end": {
+        "column": 29,
+        "line": 92
+      },
+      "start": {
+        "column": 23,
+        "line": 92
+      }
+    },
+    "mutatorName": "StringLiteral",
+    "replacement": "\"\""
+  },
+  "testFile": "tests/cli.test.ts",
+  "requestStartedAt": "2026-12-17T23:46:38.173Z",
+  "proposal": {
+    "path": "tests/cli.test.ts",
+    "name": "rejects an empty format value",
+    "symbol": "parseArgs",
+    "invoke": "call",
+    "args": [
+      {
+        "value": [
+          "issues.json",
+          "--format="
+        ]
+      }
+    ],
+    "assertion": {
+      "kind": "throws",
+      "path": [],
+      "expected": "--format must be \"text\" or \"json\", got \"\"."
+    }
+  },
+  "reviewRequestStartedAt": "2026-12-17T23:46:53.722Z",
+  "review": {
+    "decision": "reject",
+    "reason": "The test catches a CliUsageError object but compares it directly to a string with toEqual. Although the message is correct, the original Error object is not equal to that primitive, so the test fails on the original."
+  },
+  "outcome": "rejected"
+}
