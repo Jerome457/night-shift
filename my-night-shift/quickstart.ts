@@ -12,7 +12,10 @@ import { DatabaseSync } from "node:sqlite";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { stripVTControlCharacters } from "node:util";
-import { ChatCompletionsCompatibleProvider, OmegaRuntime, ProviderRegistry, type AgentSpec } from "@future-agi/omega-core";
+import {
+  ChatCompletionsCompatibleProvider, ModelProviderHttpError, ModelProviderOperationDeadlineError, ModelStreamStalledError,
+  OmegaRuntime, ProviderRegistry, resolveModelStreamStallLimits, withModelDispatcher, type AgentSpec, type ModelStreamStallOptions,
+} from "@future-agi/omega-core";
 import agentJson from "./omega.agent.json" with { type: "json" };
 import reviewerJson from "./omega.test-reviewer.agent.json" with { type: "json" };
 
@@ -199,7 +202,8 @@ function testAddition(job: Job, existing: string): string {
 function prepareAgent(spec: AgentSpec, role: AgentRole, checkpoint: string,
   job: Pick<Job, "updatedAt" | "stages" | "requestStartedAt" | "reviewRequestStartedAt">,
   shiftDispatch?: ShiftDispatch, timeoutMs = timeout,
-  queueAttempt?: { state: QueueRound; save: (stage: string) => void; number: number }): OmegaRuntime {
+  queueAttempt?: { state: QueueRound; save: (stage: string) => void; number: number;
+    newJob: boolean; transport: QueueTransport }): OmegaRuntime {
   const state = queueAttempt?.state ?? job;
   const reservation = role === "coder" ? "requestStartedAt" : "reviewRequestStartedAt";
   if (state[reservation]) throw new Error(`The ${role} request was already attempted; no saved result is available.`);
@@ -211,6 +215,8 @@ function prepareAgent(spec: AgentSpec, role: AgentRole, checkpoint: string,
       || endpoint.username || endpoint.password || endpoint.search || endpoint.hash) {
     throw new Error("Use an HTTPS API base URL (or http://localhost), without credentials, query, or fragment.");
   }
+  const transport = queueAttempt?.transport;
+  const send = queueAttempt?.newJob ? withModelDispatcher(fetch, { idleTimeoutMs: timeoutMs }) : fetch;
   const oneRequest: typeof fetch = async (input, init) => {
     if (state[reservation]) throw new Error("Model transport budget exhausted.");
     state[reservation] = now();
@@ -218,11 +224,20 @@ function prepareAgent(spec: AgentSpec, role: AgentRole, checkpoint: string,
     if (queueAttempt) queueAttempt.save(`round-${queueAttempt.number}-${stage}`);
     else save(checkpoint, job, stage, shiftDispatch?.checkpointSaved);
     shiftDispatch?.reserve(role, queueAttempt?.number); // Both ledgers are durable before any bytes can be sent.
-    return fetch(input, { ...init, redirect: "error" });
+    if (transport) transport.signal = init?.signal;
+    try {
+      const response = await send(input, { ...init, redirect: "error" });
+      if (transport) transport.wireHttpStatus = response.status;
+      return response;
+    } catch (error) {
+      if (transport) transport.fetchRejected = true;
+      throw error;
+    }
   };
   const provider = new ChatCompletionsCompatibleProvider({
     id: spec.model, model, baseUrl, token: () => process.env.OMEGA_MODEL_API_KEY ?? "",
-    totalTimeoutMs: timeoutMs, fetch: oneRequest, thinkingOnlyReask: false,
+    ...(queueAttempt?.newJob ? newQueueProviderDeadlines : { totalTimeoutMs: timeoutMs }),
+    fetch: oneRequest, thinkingOnlyReask: false,
   });
   return new OmegaRuntime({ providers: new ProviderRegistry().register(provider),
     modelRetry: false, maxTurns: 1, onTurnLimit: "error", preFinishCheck: false });
@@ -727,6 +742,8 @@ type ShiftEvent = {
   result?: QueueOutcome | "skipped" | "rehearsed";
   remainingQueue?: number | null;
   round?: number; feedbackSummary?: { decision: "reject"; characters: number };
+  progress?: JobProgress;
+  nextPassAt?: string | null;
 };
 type AppendEvent = (event: string, details?: Omit<ShiftEvent, "event" | "runId" | "pid" | "at" | "elapsedMs">) => ShiftEvent;
 
@@ -788,6 +805,85 @@ interface QueueRound {
   review?: ReviewDecision;
 }
 class UnsafeQueueState extends Error {}
+interface QueueTransport {
+  signal?: AbortSignal | null;
+  wireHttpStatus?: number;
+  fetchRejected?: boolean;
+}
+type QueueModelFailure = {
+  category: "deadline-aborted" | "transport" | "runtime-failed";
+  appAborted: boolean;
+  errorKind: "app-abort" | "provider-deadline" | "stream-stall" | "wire-http" | "stream-http" |
+    "provider-http" | "transport-timeout" | "transport-error" | "unknown";
+  wireHttpStatus?: number;
+  streamProviderStatus?: number;
+  streamStall?: { phase: "first-byte" | "idle"; thresholdMs: number };
+};
+type QueueFailure = QueueModelFailure | { category:
+  "deadline-aborted" | "empty response" | "invalid JSON" | "schema mismatch" | "size limit" |
+  "setup-failed" | "runtime-failed" | "unsafe state" | "test failed" };
+class QueueResponseError extends Error {
+  constructor(readonly failure: QueueFailure) { super(failure.category); }
+}
+type JobProgress = { stage: "revision started" | "writer completed" | "writer failed" | "reviewer accepted" |
+  "reviewer rejected" | "reviewer failed" | "Vitest passed" | "Vitest failed";
+  durationMs?: number; failure?: QueueFailure; exitCode?: number | null };
+
+function isDeadline(error: unknown): boolean {
+  return error instanceof ModelProviderOperationDeadlineError || (error instanceof DOMException && error.name === "TimeoutError");
+}
+
+function modelFailure(error: unknown, appSignal: AbortSignal, transport: QueueTransport): QueueModelFailure {
+  const status = (value: unknown) => typeof value === "number" && Number.isInteger(value) && value >= 100 && value <= 599
+    ? value : undefined;
+  const wireHttpStatus = status(transport.wireHttpStatus);
+  const evidence: Pick<QueueModelFailure, "appAborted" | "wireHttpStatus" | "streamProviderStatus" | "streamStall"> = {
+    appAborted: appSignal.aborted, ...(wireHttpStatus === undefined ? {} : { wireHttpStatus }),
+  };
+  const causes: unknown[] = [];
+  // Read only a bounded chain of own cause/code values. Never serialize the error or its cause.
+  for (let current = error; current != null && !causes.includes(current) && causes.length < 8;
+    current = current instanceof Error ? Object.getOwnPropertyDescriptor(current, "cause")?.value : undefined) {
+    causes.push(current);
+  }
+  const providerReason = transport.signal?.reason;
+  const stall = [...causes, providerReason].find((entry) => entry instanceof ModelStreamStalledError);
+  const providerHttp = causes.find((entry) => entry instanceof ModelProviderHttpError);
+  const streamProviderStatus = wireHttpStatus !== undefined && wireHttpStatus >= 200 && wireHttpStatus < 300
+    ? status(providerHttp?.status) : undefined;
+  if (streamProviderStatus !== undefined) evidence.streamProviderStatus = streamProviderStatus;
+  if (stall && (stall.phase === "first-byte" || stall.phase === "idle") && Number.isSafeInteger(stall.afterMs) && stall.afterMs > 0) {
+    evidence.streamStall = { phase: stall.phase, thresholdMs: stall.afterMs };
+  }
+  const failure = (category: QueueModelFailure["category"], errorKind: QueueModelFailure["errorKind"]): QueueModelFailure =>
+    ({ category, errorKind, ...evidence });
+  if (wireHttpStatus !== undefined && (wireHttpStatus < 200 || wireHttpStatus >= 300)) return failure("transport", "wire-http");
+  if (providerHttp) return failure("transport", streamProviderStatus === undefined ? "provider-http" : "stream-http");
+  if (stall) return failure("deadline-aborted", "stream-stall");
+  if (appSignal.aborted && (causes.includes(appSignal.reason) || providerReason === appSignal.reason)) {
+    return failure("deadline-aborted", "app-abort");
+  }
+  if (causes.some(isDeadline) || isDeadline(providerReason)) return failure("deadline-aborted", "provider-deadline");
+  const codes = causes.map((entry) => entry instanceof Error ? Object.getOwnPropertyDescriptor(entry, "code")?.value : undefined);
+  if (codes.some((code) => ["UND_ERR_CONNECT_TIMEOUT", "UND_ERR_HEADERS_TIMEOUT", "UND_ERR_BODY_TIMEOUT", "ETIMEDOUT"].includes(code))) {
+    return failure("transport", "transport-timeout");
+  }
+  if (transport.fetchRejected || codes.some((code) => ["UND_ERR_SOCKET", "ECONNRESET", "EPIPE"].includes(code))) {
+    return failure("transport", "transport-error");
+  }
+  return failure("runtime-failed", "unknown");
+}
+
+function queueFailure(error: unknown): QueueFailure {
+  if (error instanceof QueueResponseError) return error.failure;
+  if (error instanceof UnsafeQueueState) return { category: "unsafe state" };
+  if (error instanceof InvalidReview) {
+    const reason = error.diagnostics.reason;
+    return { category: reason === "empty" ? "empty response" : reason === "too-large" ? "size limit"
+      : reason === "invalid-json" ? "invalid JSON" : "schema mismatch" };
+  }
+  return { category: "runtime-failed" };
+}
 interface QueueSuite { path: string; text: string; imports: Map<string, string> }
 interface QueueCandidate { target: QueueTarget; source: string; suites: QueueSuite[] }
 interface QueueProposal {
@@ -946,19 +1042,24 @@ function checkBacklog(mode: BacklogSnapshot["mode"], previousHash: string | null
 }
 
 function renderQueueEdit(raw: unknown, candidate: QueueCandidate, suite: QueueSuite): { proposal: QueueProposal; updated: string } {
-  if (typeof raw !== "string" || Buffer.byteLength(raw) > 8_192) throw new Error("Invalid test proposal.");
-  const proposal = JSON.parse(raw) as QueueProposal;
+  if (typeof raw !== "string") throw new QueueResponseError({ category: "schema mismatch" });
+  if (Buffer.byteLength(raw) > 8_192) throw new QueueResponseError({ category: "size limit" });
+  if (!raw.trim()) throw new QueueResponseError({ category: "empty response" });
+  let proposal: QueueProposal;
+  try { proposal = JSON.parse(raw) as QueueProposal; }
+  catch { throw new QueueResponseError({ category: "invalid JSON" }); }
   const keys = (value: object, expected: string) => Object.keys(value).sort((a, b) => a.localeCompare(b)).join(",") === expected;
   const safeProperty = (key: unknown): key is string => typeof key === "string" && /^[\w$-]{1,60}$/.test(key)
     && !["constructor", "prototype", "__proto__"].includes(key);
   if (!proposal || !keys(proposal, "args,assertion,invoke,name,path,symbol") || proposal.path !== suite.path
       || typeof proposal.name !== "string" || !proposal.name.trim() || proposal.name.length > 120
-      || !/^[A-Za-z_$][\w$]*$/.test(proposal.symbol) || suite.imports.get(proposal.symbol) !== candidate.target.file
+      || typeof proposal.symbol !== "string" || !/^[A-Za-z_$][\w$]*$/.test(proposal.symbol)
+      || suite.imports.get(proposal.symbol) !== candidate.target.file
       || !["call", "construct"].includes(proposal.invoke) || !Array.isArray(proposal.args) || proposal.args.length > 8
       || !proposal.assertion || !keys(proposal.assertion, "expected,kind,path")
       || !["equal", "throws"].includes(proposal.assertion.kind) || !Array.isArray(proposal.assertion.path)
       || proposal.assertion.path.length > 5 || !proposal.assertion.path.every(safeProperty)) {
-    throw new Error("Proposal is not one allowed test edit.");
+    throw new QueueResponseError({ category: "schema mismatch" });
   }
   const literal = (value: unknown) => `JSON.parse(${JSON.stringify(JSON.stringify(value))})`;
   const args = proposal.args.map((arg) => {
@@ -967,7 +1068,7 @@ function renderQueueEdit(raw: unknown, candidate: QueueCandidate, suite: QueueSu
         && /^\d{4}-\d{2}-\d{2}(?:T[\d:.]+Z)?$/.test(arg.date) && Number.isFinite(Date.parse(arg.date))) {
       return `new Date(${JSON.stringify(arg.date)})`;
     }
-    throw new Error("Invalid test argument.");
+    throw new QueueResponseError({ category: "schema mismatch" });
   });
   const call = `${proposal.invoke === "construct" ? "new " : ""}${proposal.symbol}(${args.join(", ")})`;
   const { kind, path, expected } = proposal.assertion;
@@ -995,6 +1096,18 @@ function checkQueueEdit(): void {
   assert.throws(() => render({ ...proposal, symbol: "process.exit" }));
   assert.throws(() => render({ ...proposal, command: "not part of the schema" }));
   assert.throws(() => render({ ...proposal, assertion: { ...proposal.assertion, path: ["constructor"] } }));
+  const failures = [["  ", "empty response"], ["{", "invalid JSON"], [null, "schema mismatch"],
+    ["null", "schema mismatch"], [JSON.stringify({ ...proposal, args: [{ date: "bad" }] }), "schema mismatch"],
+    ["x".repeat(8_193), "size limit"]] as const;
+  for (const [input, category] of failures) {
+    assert.throws(() => renderQueueEdit(input, candidate, suite), (error) => queueFailure(error).category === category);
+  }
+  assert.throws(() => parseReview("\n"), (error) => queueFailure(error).category === "empty response");
+  assert.throws(() => parseReview("{"), (error) => queueFailure(error).category === "invalid JSON");
+  assert.throws(() => parseReview("[]"), (error) => queueFailure(error).category === "schema mismatch");
+  assert.throws(() => parseReview("x".repeat(4_097)), (error) => queueFailure(error).category === "size limit");
+  assert(isDeadline(new DOMException("not logged", "TimeoutError")));
+  assert(!isDeadline(new Error("Timed out"))); // A message or elapsed time is not proof of a deadline.
 }
 
 function queueAgent(spec: AgentSpec, instructions: string): AgentSpec {
@@ -1002,8 +1115,14 @@ function queueAgent(spec: AgentSpec, instructions: string): AgentSpec {
 }
 
 const queueAgentTimeout = 600_000;
+// The Chat Completions adapter forwards these SDK stream options to modelCall's deadline resolver.
+const newQueueProviderDeadlines = {
+  timeoutMs: queueAgentTimeout, totalTimeoutMs: queueAgentTimeout,
+  firstByteTimeoutMs: queueAgentTimeout, streamIdleTimeoutMs: queueAgentTimeout,
+} satisfies ModelStreamStallOptions & { timeoutMs: number; totalTimeoutMs: number };
 
-type QueueDispatch = ShiftDispatch & { reserveRound(round: number): boolean };
+type QueueDispatch = ShiftDispatch & { reserveRound(round: number): boolean;
+  progress(progress: JobProgress, round?: number): void };
 
 // Each result is stored before advancing. A reservation without a result is never replayed.
 async function reviewQueueRounds(rounds: QueueRound[], ops: {
@@ -1059,14 +1178,29 @@ async function runQueueJob(pass: Pass, candidate: QueueCandidate, baselineHash: 
   };
   const ask = async (spec: AgentSpec, role: AgentRole, input: object, round: QueueRound, number: number) => {
     requireOriginal();
+    const transport: QueueTransport = {};
+    let runtime: OmegaRuntime;
     try {
-      const runtime = prepareAgent(spec, role, pass.checkpoint, job, dispatch, queueAgentTimeout,
-        { state: round, number, save: saveStage });
-      return (await runtime.run(spec, { input: JSON.stringify(input), signal: AbortSignal.timeout(queueAgentTimeout) },
-        { initialToolChoice: "none" })).content;
+      runtime = prepareAgent(spec, role, pass.checkpoint, job, dispatch, queueAgentTimeout,
+        { state: round, number, save: saveStage, newJob: !resumed, transport });
+    } catch {
+      throw new QueueResponseError({ category: "setup-failed" });
+    }
+    const signal = AbortSignal.timeout(queueAgentTimeout);
+    try {
+      return (await runtime.run(spec, { input: JSON.stringify(input), signal }, { initialToolChoice: "none" })).content;
     } catch (error) {
       if (error instanceof UnsafeQueueState) throw error;
-      throw new Error("Agent request failed or is uncertain; do not retry.");
+      throw new QueueResponseError(modelFailure(error, signal, transport));
+    }
+  };
+  const attempt = async <T>(role: "writer" | "reviewer", number: number, run: () => Promise<T>): Promise<T> => {
+    const started = performance.now();
+    try { return await run(); }
+    catch (error) {
+      dispatch.progress({ stage: `${role} failed`, failure: queueFailure(error),
+        durationMs: Math.round(performance.now() - started) }, number);
+      throw error;
     }
   };
   saveStage(resumed ? "queue-job-resumed" : "selected");
@@ -1082,15 +1216,18 @@ async function runQueueJob(pass: Pass, candidate: QueueCandidate, baselineHash: 
       save: saveStage,
       async propose(round, number, feedback) {
         phase = "writer-or-proposal";
-        return renderQueueEdit(await ask(writer, "coder", number === 1 ? context : { ...context,
+        if (number === 2) dispatch.progress({ stage: "revision started" }, number);
+        return attempt("writer", number, async () => renderQueueEdit(await ask(writer, "coder", number === 1 ? context : { ...context,
           revision: "Revise the previous proposal in response to the saved reviewer feedback.",
-          previousProposal: rounds[0]?.proposal, reviewerFeedback: feedback?.reason }, round, number), candidate, suite).proposal;
+          previousProposal: rounds[0]?.proposal, reviewerFeedback: feedback?.reason }, round, number), candidate, suite).proposal);
       },
       async review(round, number) {
         phase = "reviewer-or-decision";
-        const { proposal, updated } = renderQueueEdit(JSON.stringify(round.proposal), candidate, suite);
-        return parseReview(await ask(reviewSpec, "reviewer", { ...context, proposal,
-          appendedTest: updated.slice(suite.text.length) }, round, number));
+        return attempt("reviewer", number, async () => {
+          const { proposal, updated } = renderQueueEdit(JSON.stringify(round.proposal), candidate, suite);
+          return parseReview(await ask(reviewSpec, "reviewer", { ...context, proposal,
+            appendedTest: updated.slice(suite.text.length) }, round, number));
+        });
       },
     });
     saveStage(job.reviewPath);
@@ -1111,8 +1248,18 @@ async function runQueueJob(pass: Pass, candidate: QueueCandidate, baselineHash: 
     if (hash(read(queueFile(suite.path))) !== job.edit.afterHash) throw new UnsafeQueueState("Applied test differs from the reviewed edit.");
     phase = "vitest";
     saveStage("vitest-reserved");
-    job.vitest = await runLocal(["node_modules/vitest/vitest.mjs", "run", suite.path]);
+    const vitestStarted = performance.now();
+    const receipt = await runLocal(["node_modules/vitest/vitest.mjs", "run", suite.path]);
+    // Vitest can echo the generated test; keep only safe process diagnostics in queue checkpoints.
+    const deadline = receipt.termination !== undefined;
+    job.vitest = { ...receipt, stdout: "", stderr: "", error: receipt.error
+      ? deadline ? "Timed out." : "Vitest process failed." : undefined };
     saveStage("vitest-completed");
+    const vitestPassed = receipt.exitCode === 0 && !receipt.error;
+    dispatch.progress({ stage: vitestPassed ? "Vitest passed" : "Vitest failed", exitCode: receipt.exitCode,
+      durationMs: Math.round(performance.now() - vitestStarted), ...(vitestPassed ? {} : {
+        failure: { category: deadline ? "deadline-aborted" : receipt.error ? "runtime-failed" : "test failed" },
+      }) });
     requireSuccess("Vitest", job.vitest);
     if (hash(read(queueFile(suite.path))) !== job.edit.afterHash) throw new UnsafeQueueState("Test file changed during verification.");
     job.outcome = "test-added-vitest-passed";
@@ -1173,6 +1320,12 @@ async function schedule(duration: number, interval: number, heartbeat: number, e
       if (slot <= maxPasses) {
         started = true;
         const pass: Pass = { slot, passId: randomUUID(), checkpoint: checkpointFor(slot) };
+        const finishPass = (details: Parameters<AppendEvent>[1]) => {
+          const finishedAt = elapsed();
+          const nextPassAt = !single && nextPass < duration && nextPass / interval < maxPasses && finishedAt < duration
+            ? new Date(Date.now() + Math.max(0, nextPass - finishedAt)).toISOString() : null;
+          append("pass-finished", { ...pass, ...details, nextPassAt });
+        };
         append("pass-started", pass);
         const { snapshot: backlog, candidates } = backlogCheck(active);
         append("backlog-checked", { ...pass, backlog });
@@ -1186,7 +1339,7 @@ async function schedule(duration: number, interval: number, heartbeat: number, e
             !candidates.length ? "No eligible mutants with an existing test suite" : undefined));
         if (reason) {
           append("slot-skipped", { ...pass, reason });
-          append("pass-finished", { ...pass, result: "skipped", reason, remainingQueue: backlog.eligible });
+          finishPass({ result: "skipped", reason, remainingQueue: backlog.eligible });
         } else {
           reserveSlot(pass);
           append("slot-started", pass);
@@ -1199,13 +1352,13 @@ async function schedule(duration: number, interval: number, heartbeat: number, e
               const reason = result === "rehearsed" ? "No model or verification commands in rehearsal"
                 : result === "failed" ? "Job failed; see checkpoint" : result === "rejected" ? "Reviewer rejected the test" : undefined;
               append(result === "failed" ? "slot-failed" : "slot-finished", { ...pass, result, reason });
-              append("pass-finished", { ...pass, result, reason, remainingQueue });
+              finishPass({ result, reason, remainingQueue });
             },
             () => {
               const reason = "Dispatch halted: unsafe or unavailable job state; inspect checkpoint";
               halted = reason;
-              append("slot-failed", { ...pass, reason });
-              append("pass-finished", { ...pass, result: "failed", reason, remainingQueue: null });
+              append("slot-failed", { ...pass, reason, result: "failed" });
+              finishPass({ result: "failed", reason, remainingQueue: null });
             },
           ).catch((error: unknown) => { loggingFailure = { error }; }).finally(() => { active = undefined; });
         }
@@ -1294,14 +1447,108 @@ function queueBudget(append: AppendEvent, previous: ShiftEvent[] = []) {
   };
 }
 
+function queueProgress(append: AppendEvent, pass: Pass): QueueDispatch["progress"] {
+  return (progress, round) => {
+    try { append("job-progress", { ...pass, progress, round }); }
+    catch { throw new UnsafeQueueState("Could not safely record job progress; dispatch stopped."); }
+  };
+}
+
 function observeQueueStage(append: AppendEvent, pass: Pass): CheckpointObserver {
+  const progress = queueProgress(append, pass);
   return (stage, stageIndex, checkpointSavedAt) => {
     append("checkpoint-stage-saved", { ...pass, stage, stageIndex, checkpointSavedAt });
+    if (stage === "proposal-saved" || stage === "revised-proposal-saved") {
+      progress({ stage: "writer completed" }, stage === "proposal-saved" ? 1 : 2);
+    }
     if (stage !== "review-decision-saved" && stage !== "revision-review-decision-saved") return;
     const round = stage === "review-decision-saved" ? 1 : 2;
     const review = json<QueueJob>(pass.checkpoint).rounds?.[round - 1]?.review;
     if (review?.decision === "reject") append("review-rejected", { ...pass, round,
       feedbackSummary: { decision: "reject", characters: review.reason.length } });
+    if (review) progress({ stage: review.decision === "accept" ? "reviewer accepted" : "reviewer rejected" }, round);
+  };
+}
+
+function terminalProgress(print: (line: string) => void, resume?: { pass: Pass; target: QueueTarget }) {
+  const jobs = new Map<string, { target: QueueTarget; started: number; failure?: QueueFailure }>();
+  if (resume) jobs.set(resume.pass.passId, { target: resume.target, started: 0 });
+  const clock = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZoneName: "short" });
+  const local = (at: string) => clock.format(new Date(at));
+  const duration = (ms: number) => `${Math.round(ms)} ms`;
+  const failure = (info: QueueFailure) => "errorKind" in info
+    ? `${info.errorKind} | appAborted=${info.appAborted}` +
+      `${info.wireHttpStatus === undefined ? "" : ` | HTTP ${info.wireHttpStatus}`}` +
+      `${info.streamProviderStatus === undefined ? "" : ` | stream status ${info.streamProviderStatus}`}` +
+      `${info.streamStall === undefined ? "" : ` | ${info.streamStall.phase} (${info.streamStall.thresholdMs} ms)`}`
+    : info.category;
+  return (entry: ShiftEvent) => {
+    if (!entry.passId || !entry.slot) return; // Includes heartbeats.
+    if (entry.event === "pass-target-selected" && entry.target) {
+      jobs.set(entry.passId, { target: entry.target, started: entry.elapsedMs });
+    }
+    const job = jobs.get(entry.passId);
+    const location = job ? ` | ${JSON.stringify(job.target.file).slice(1, -1)}:${job.target.location.start.line}` : "";
+    const line = (status: string) => print(`${local(entry.at)} | pass ${entry.slot}${location} | ${status}`);
+    const round = entry.round === 2 ? " (round 2)" : "";
+    switch (entry.event) {
+      case "pass-target-selected": line("selected"); break;
+      case "queue-resume-started": line("resumed"); break;
+      case "model-dispatch-reserved": line(`${entry.role === "coder" ? "writer" : "reviewer"} started${round}`); break;
+      case "job-progress": {
+        const progress = entry.progress;
+        if (!progress) break;
+        if (job && progress.failure) job.failure = progress.failure;
+        line(`${progress.stage}${round}${progress.exitCode != null ? ` (exit ${progress.exitCode})` : ""}` +
+          `${progress.failure ? ` | ${failure(progress.failure)}` : ""}` +
+          `${progress.durationMs === undefined ? "" : ` | ${duration(progress.durationMs)}`}`);
+        break;
+      }
+      case "slot-finished":
+      case "slot-failed":
+      case "queue-resume-finished":
+        line(`job ${entry.result}${entry.result === "failed" ? ` | ${failure(job?.failure ?? { category: "runtime-failed" })}` : ""}` +
+          `${job ? ` | ${duration(entry.elapsedMs - job.started)}` : ""}`);
+        break;
+      case "slot-skipped": line(`skipped: ${entry.reason}`); break;
+      case "pass-finished":
+        line(entry.nextPassAt ? `next pass at ${local(entry.nextPassAt)}` : "no next pass");
+        jobs.delete(entry.passId);
+        break;
+    }
+  };
+}
+
+function checkTerminalProgress(): void {
+  const lines: string[] = [];
+  const print = terminalProgress((line) => lines.push(line));
+  const entry = { runId: "test", pid: process.pid, at: now(), elapsedMs: 50, slot: 1, passId: "test" };
+  const point = { line: 42, column: 1 };
+  print({ ...entry, event: "heartbeat" });
+  print({ ...entry, event: "pass-target-selected", target: { file: "src/example.ts", location: { start: point, end: point },
+    mutatorName: "StringLiteral", replacement: "not logged" } });
+  print({ ...entry, event: "model-dispatch-reserved", role: "coder" });
+  print({ ...entry, event: "job-progress", progress: { stage: "writer failed", durationMs: 2,
+    failure: { category: "transport", appAborted: false, errorKind: "wire-http", wireHttpStatus: 429 } }, reason: "not logged" });
+  print({ ...entry, event: "slot-failed", elapsedMs: 53, result: "failed" });
+  print({ ...entry, event: "pass-finished", nextPassAt: entry.at });
+  assert.equal(lines.length, 5);
+  assert.deepEqual(lines.slice(0, 4).map((line) => line.slice(line.indexOf(" | pass"))), [
+    " | pass 1 | src/example.ts:42 | selected",
+    " | pass 1 | src/example.ts:42 | writer started",
+    " | pass 1 | src/example.ts:42 | writer failed | wire-http | appAborted=false | HTTP 429 | 2 ms",
+    " | pass 1 | src/example.ts:42 | job failed | wire-http | appAborted=false | HTTP 429 | 3 ms",
+  ]);
+  assert.match(lines[4]!, / \| pass 1 \| src\/example\.ts:42 \| next pass at \d\d:\d\d:\d\d/);
+}
+
+function eventAppender(fd: number, runId: string, anchor: number, afterSave: (entry: ShiftEvent) => void): AppendEvent {
+  return (event, details) => {
+    const entry = { event, runId, pid: process.pid, at: now(), elapsedMs: performance.now() - anchor, ...details };
+    writeFileSync(fd, JSON.stringify(entry) + "\n");
+    fsyncSync(fd);
+    afterSave(entry);
+    return entry;
   };
 }
 
@@ -1320,12 +1567,7 @@ async function runShift(rehearsal: boolean, single = false): Promise<void> {
   const dir = mkdtempSync(join(parent, "run-"));
   const logPath = join(dir, "events.jsonl");
   const fd = openSync(logPath, "ax");
-  const append: AppendEvent = (event, details) => {
-    const entry = { event, runId, pid: process.pid, at: now(), elapsedMs: performance.now() - anchor, ...details };
-    writeFileSync(fd, JSON.stringify(entry) + "\n");
-    fsyncSync(fd);
-    return entry;
-  };
+  const append = eventAppender(fd, runId, anchor, terminalProgress(console.log));
   const events = () => read(logPath).trimEnd().split("\n").map((line) => JSON.parse(line) as ShiftEvent);
   const duration = rehearsal ? 30_000 : 6 * hour;
   const interval = single ? duration : rehearsal ? 10_000 : hour / 2;
@@ -1360,6 +1602,7 @@ async function runShift(rehearsal: boolean, single = false): Promise<void> {
         }
         return runQueueJob(pass, candidate, baselineHash, {
           checkpointSaved,
+          progress: queueProgress(append, pass),
           reserveRound: (round) => elapsed() < duration && budget.reserveRound(pass, round),
           reserve(role, round = 1) {
             if (elapsed() >= duration) throw new Error("Shift dispatch deadline elapsed.");
@@ -1437,17 +1680,13 @@ async function resumeQueueJob(runName: string, filename: string): Promise<void> 
   const fd = openSync(resumeLog, "a");
   const anchor = performance.now();
   const runId = randomUUID();
-  const append: AppendEvent = (event, details) => {
-    const entry = { event, runId, pid: process.pid, at: now(), elapsedMs: performance.now() - anchor, ...details };
-    writeFileSync(fd, JSON.stringify(entry) + "\n");
-    fsyncSync(fd);
-    return entry;
-  };
+  const append = eventAppender(fd, runId, anchor, terminalProgress(console.log, { pass, target }));
   try {
     const budget = queueBudget(append, previous);
     append("queue-resume-started", pass);
     const outcome = await runQueueJob(pass, { target, source, suites: [suite] }, hash(readFileSync(baseline)), {
       checkpointSaved: observeQueueStage(append, pass),
+      progress: queueProgress(append, pass),
       reserveRound: (round) => budget.reserveRound(pass, round),
       reserve: (role, round = 1) => budget.reserve(pass, role, round),
     }, job);
@@ -1535,7 +1774,60 @@ async function checkQueueRevision(): Promise<void> {
   }
 }
 
+function checkQueueModelFailures(): void {
+  assert.equal(newQueueProviderDeadlines.timeoutMs, 600_000);
+  assert.equal(newQueueProviderDeadlines.totalTimeoutMs, 600_000);
+  assert.deepEqual(resolveModelStreamStallLimits(newQueueProviderDeadlines), { firstByteMs: 600_000, idleMs: 600_000 });
+  console.log("Queue timeout configuration check passed (600000 ms).");
+
+  const app = new AbortController();
+  const active = app.signal;
+  const aborted = AbortSignal.abort(new DOMException("not logged", "TimeoutError"));
+  assert.deepEqual(modelFailure(new Error("wrapped", { cause: aborted.reason }), aborted, {}), {
+    category: "deadline-aborted", errorKind: "app-abort", appAborted: true,
+  });
+  assert.deepEqual(modelFailure(new DOMException("not logged", "TimeoutError"), active, {}), {
+    category: "deadline-aborted", errorKind: "provider-deadline", appAborted: false,
+  });
+  console.log("Queue model diagnostics check passed: app abort and provider deadline.");
+
+  for (const phase of ["first-byte", "idle"] as const) {
+    const stall = new ModelStreamStalledError({ phase, afterMs: 600_000 });
+    assert.deepEqual(modelFailure(new Error("not logged"), active, { signal: AbortSignal.abort(stall) }), {
+      category: "deadline-aborted", errorKind: "stream-stall", appAborted: false,
+      streamStall: { phase, thresholdMs: 600_000 },
+    });
+    assert.equal(modelFailure(new Error("wrapped", { cause: stall }), active, {}).errorKind, "stream-stall");
+  }
+  console.log("Queue model diagnostics check passed: first-byte and idle stream stalls.");
+
+  const http = new Error("wrapped", { cause: new ModelProviderHttpError("not logged", 504) });
+  assert.deepEqual(modelFailure(http, active, { wireHttpStatus: 504 }), {
+    category: "transport", errorKind: "wire-http", appAborted: false, wireHttpStatus: 504,
+  });
+  assert.deepEqual(modelFailure(http, active, { wireHttpStatus: 200 }), {
+    category: "transport", errorKind: "stream-http", appAborted: false, wireHttpStatus: 200, streamProviderStatus: 504,
+  });
+  assert.deepEqual(modelFailure(http, active, {}), {
+    category: "transport", errorKind: "provider-http", appAborted: false,
+  });
+  const socket = new TypeError("not logged", { cause: Object.assign(new Error("not logged"), { code: "UND_ERR_BODY_TIMEOUT" }) });
+  assert.equal(modelFailure(socket, active, {}).errorKind, "transport-timeout");
+  assert.equal(modelFailure(new TypeError("not logged"), active, { fetchRejected: true }).errorKind, "transport-error");
+  console.log("Queue model diagnostics check passed: wire HTTP, stream HTTP, and transport failure.");
+
+  const unknown = new Error("timeout HTTP 504 (not logged)", { cause: { status: 504, code: "unrecognized" } });
+  assert.deepEqual(modelFailure(unknown, active, {}), { category: "runtime-failed", errorKind: "unknown", appAborted: false });
+  assert.deepEqual(modelFailure(unknown, aborted, {}), { category: "runtime-failed", errorKind: "unknown", appAborted: true });
+  checkTerminalProgress();
+  console.log("Queue model diagnostics check passed: unknown failure and safe terminal formatting.");
+}
+
 async function main(args: string[]): Promise<void> {
+  if (args.length === 1 && args[0] === "--check-queue-model-failures") {
+    checkQueueModelFailures();
+    return;
+  }
   if (args.length === 1 && args[0] === "--check-queue-revision") {
     await checkQueueRevision();
     return;
@@ -1569,6 +1861,7 @@ async function main(args: string[]): Promise<void> {
   }
   if (args.length === 1 && args[0] === "--shift-rehearsal") {
     checkQueueEdit();
+    checkTerminalProgress();
     await runShift(true);
     return;
   }
@@ -1584,7 +1877,7 @@ async function main(args: string[]): Promise<void> {
     : undefined;
   const stopAfterApplied = second && args.length === 4 && args[2] === "--stop-after" && args[3] === "test-applied";
   if (args.length !== 0 && !shift && !single && !resumeQueue && !third && !recoveryCheckpoint && !(second && args.length === 2) && !stopAfterApplied) {
-    throw new Error("Unsupported arguments. Use --shift, --shift-rehearsal, --queue-job, --resume-queue-job RUN JOB.json, --check-queue-revision, --job second [--stop-after test-applied], --job third, --recover third|third-review-v2|shift-OTcnXe-job-1, --verify shift-OTcnXe-job-1, --inspect-run DIR, --check-local-runner, --check-review-parser, or --check-env-file PATH.");
+    throw new Error("Unsupported arguments. Use --shift, --shift-rehearsal, --queue-job, --resume-queue-job RUN JOB.json, --check-queue-model-failures, --check-queue-revision, --job second [--stop-after test-applied], --job third, --recover third|third-review-v2|shift-OTcnXe-job-1, --verify shift-OTcnXe-job-1, --inspect-run DIR, --check-local-runner, --check-review-parser, or --check-env-file PATH.");
   }
   const envFile = join(root, ".env");
   if (existsSync(envFile)) loadEnvFile(envFile);

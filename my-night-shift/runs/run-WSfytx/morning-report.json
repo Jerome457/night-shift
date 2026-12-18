@@ -1,0 +1,233 @@
+{
+  "mode": "bounded-job",
+  "runId": "57d1c19f-2ad1-4d7a-bb59-6a4925c424c7",
+  "pid": 27016,
+  "logPath": "D:\\hackathon\\my-night-shift\\runs\\run-WSfytx\\events.jsonl",
+  "startedAt": "2026-12-18T13:55:32.980Z",
+  "endedAt": "2026-12-18T14:04:07.115Z",
+  "elapsedMs": 514131.38369999995,
+  "validSixHourShift": false,
+  "heartbeatCount": 9,
+  "modelDispatches": 3,
+  "modelRequestsAllocated": 4,
+  "earlierVerified": [
+    {
+      "checkpoint": "D:\\hackathon\\my-night-shift\\.omega\\test-gap-job.json",
+      "target": {
+        "file": "src/normalize.ts",
+        "location": {
+          "end": {
+            "column": 89,
+            "line": 24
+          },
+          "start": {
+            "column": 52,
+            "line": 24
+          }
+        },
+        "mutatorName": "StringLiteral",
+        "replacement": "\"\""
+      },
+      "report": "D:\\hackathon\\my-night-shift\\.omega\\test-gap-stryker-3AgYvY\\mutation.json",
+      "evidence": "legacy-stryker-proven-kill"
+    },
+    {
+      "checkpoint": "D:\\hackathon\\my-night-shift\\.omega\\test-gap-job-2.json",
+      "target": {
+        "file": "src/normalize.ts",
+        "location": {
+          "end": {
+            "column": 100,
+            "line": 32
+          },
+          "start": {
+            "column": 47,
+            "line": 32
+          }
+        },
+        "mutatorName": "StringLiteral",
+        "replacement": "\"\""
+      },
+      "report": "D:\\hackathon\\my-night-shift\\.omega\\test-gap-stryker-HAvHB2\\mutation.json",
+      "evidence": "legacy-stryker-proven-kill"
+    },
+    {
+      "checkpoint": "D:\\hackathon\\my-night-shift\\.omega\\test-gap-job-3-review-v2-recovery.json",
+      "target": {
+        "file": "src/normalize.ts",
+        "location": {
+          "end": {
+            "column": 102,
+            "line": 36
+          },
+          "start": {
+            "column": 49,
+            "line": 36
+          }
+        },
+        "mutatorName": "StringLiteral",
+        "replacement": "\"\""
+      },
+      "report": "D:\\hackathon\\my-night-shift\\.omega\\test-gap-stryker-drk4Zr\\mutation.json",
+      "evidence": "legacy-stryker-proven-kill"
+    }
+  ],
+  "historicalReviewerAttempts": [
+    {
+      "checkpoint": "D:\\hackathon\\my-night-shift\\.omega\\test-gap-job-3.json",
+      "target": {
+        "file": "src/normalize.ts",
+        "location": {
+          "end": {
+            "column": 102,
+            "line": 36
+          },
+          "start": {
+            "column": 49,
+            "line": 36
+          }
+        },
+        "mutatorName": "StringLiteral",
+        "replacement": "\"\""
+      },
+      "role": "reviewer",
+      "outcome": "stopped-without-decision",
+      "dispatchReservedAt": "2026-12-17T08:15:49.533Z",
+      "stoppedAt": "2026-12-17T08:17:19.542Z"
+    },
+    {
+      "checkpoint": "D:\\hackathon\\my-night-shift\\.omega\\test-gap-job-3-recovery.json",
+      "target": {
+        "file": "src/normalize.ts",
+        "location": {
+          "end": {
+            "column": 102,
+            "line": 36
+          },
+          "start": {
+            "column": 49,
+            "line": 36
+          }
+        },
+        "mutatorName": "StringLiteral",
+        "replacement": "\"\""
+      },
+      "role": "reviewer",
+      "outcome": "stopped-without-decision",
+      "dispatchReservedAt": "2026-12-17T08:21:51.027Z",
+      "stoppedAt": "2026-12-17T08:22:36.734Z"
+    }
+  ],
+  "jobs": [
+    {
+      "slot": 1,
+      "checkpoint": "D:\\hackathon\\my-night-shift\\runs\\run-WSfytx\\job-1.json",
+      "target": {
+        "file": "src/dates.ts",
+        "location": {
+          "end": {
+            "column": 26,
+            "line": 48
+          },
+          "start": {
+            "column": 22,
+            "line": 48
+          }
+        },
+        "mutatorName": "StringLiteral",
+        "replacement": "\"\""
+      },
+      "outcome": "failed",
+      "reviewDecisions": [
+        "reject",
+        null
+      ],
+      "failure": "writer-or-proposal",
+      "vitestExit": null,
+      "mutantStatus": "unverified"
+    }
+  ],
+  "failures": [
+    {
+      "event": "slot-failed",
+      "runId": "57d1c19f-2ad1-4d7a-bb59-6a4925c424c7",
+      "pid": 27016,
+      "at": "2026-12-18T14:04:06.903Z",
+      "elapsedMs": 513927.1457,
+      "slot": 1,
+      "passId": "acc840ea-54cb-4fe3-9781-e4ee184b3c72",
+      "checkpoint": "D:\\hackathon\\my-night-shift\\runs\\run-WSfytx\\job-1.json",
+      "result": "failed",
+      "reason": "Job failed; see checkpoint"
+    }
+  ],
+  "backlogChecks": [
+    {
+      "event": "backlog-checked",
+      "runId": "57d1c19f-2ad1-4d7a-bb59-6a4925c424c7",
+      "pid": 27016,
+      "at": "2026-12-18T13:55:33.026Z",
+      "elapsedMs": 53.37580000000003,
+      "slot": 1,
+      "passId": "acc840ea-54cb-4fe3-9781-e4ee184b3c72",
+      "checkpoint": "D:\\hackathon\\my-night-shift\\runs\\run-WSfytx\\job-1.json",
+      "backlog": {
+        "mode": "production",
+        "reportStatus": "initial",
+        "reportSha256": "98e5d7da220792798debd68258c29cc56300a7722bb765407624f0db5627fa32",
+        "survivors": 47,
+        "supported": 47,
+        "eligible": 27,
+        "eligibilityStatus": "counted"
+      }
+    }
+  ],
+  "passes": [
+    {
+      "passId": "acc840ea-54cb-4fe3-9781-e4ee184b3c72",
+      "slot": 1,
+      "startedAt": "2026-12-18T13:55:32.984Z",
+      "elapsedMs": 11.709600000000137,
+      "backlog": {
+        "mode": "production",
+        "reportStatus": "initial",
+        "reportSha256": "98e5d7da220792798debd68258c29cc56300a7722bb765407624f0db5627fa32",
+        "survivors": 47,
+        "supported": 47,
+        "eligible": 27,
+        "eligibilityStatus": "counted"
+      },
+      "target": {
+        "file": "src/dates.ts",
+        "location": {
+          "end": {
+            "column": 26,
+            "line": 48
+          },
+          "start": {
+            "column": 22,
+            "line": 48
+          }
+        },
+        "mutatorName": "StringLiteral",
+        "replacement": "\"\""
+      },
+      "final": {
+        "event": "pass-finished",
+        "runId": "57d1c19f-2ad1-4d7a-bb59-6a4925c424c7",
+        "pid": 27016,
+        "at": "2026-12-18T14:04:06.904Z",
+        "elapsedMs": 513928.4424,
+        "slot": 1,
+        "passId": "acc840ea-54cb-4fe3-9781-e4ee184b3c72",
+        "checkpoint": "D:\\hackathon\\my-night-shift\\runs\\run-WSfytx\\job-1.json",
+        "result": "failed",
+        "reason": "Job failed; see checkpoint",
+        "remainingQueue": 26,
+        "nextPassAt": null
+      }
+    }
+  ],
+  "missingStageEvents": [],
+  "skippedSlots": []
+}
