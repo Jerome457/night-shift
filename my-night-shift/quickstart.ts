@@ -5,7 +5,7 @@ import {
   closeSync, existsSync, fsyncSync, mkdirSync, mkdtempSync, openSync, readFileSync,
   lstatSync, readdirSync, realpathSync, renameSync, rmSync, utimesSync, writeFileSync,
 } from "node:fs";
-import { basename, dirname, posix, join, resolve, sep } from "node:path";
+import { basename, dirname, posix, join, relative, resolve, sep } from "node:path";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import ts from "typescript";
@@ -2196,11 +2196,170 @@ async function runShift(rehearsal: boolean, single = false, resumeName?: string,
       missingStageEvents: missing, skippedSlots: recorded.filter((event) => event.event === "slot-skipped"),
       rehearsalSlots: rehearsal ? recorded.filter((event) => event.event === "slot-finished") : undefined,
     }, null, 2) + "\n");
+    if (!single && !rehearsal) atomicWrite(join(dir, "morning-report.md"), renderMorningReport(dir, recorded));
     console.log(`Recorded ${mode} results at ${reportPath}`);
     if (baselineFailure || missing.length || failures.length || (!single && !rehearsal && !valid)) process.exitCode = 1;
   } finally {
     closeSync(fd);
   }
+}
+
+// Historical summaries use archived bytes, never the current app source or Stryker settings.
+function archivedScan(event: ShiftEvent | undefined, directories: Set<string>) {
+  const path = event?.receiptPath;
+  if (!path || !directories.has(dirname(dirname(path)))) return;
+  try {
+    requireLocalArtifact(path);
+    const receipt = json<MutationScan | FocusedMutation>(path);
+    const scan = "scan" in receipt ? receipt.scan : receipt;
+    if (!usableScan(scan) || scan.execution !== event.scanExecution || scan.cwd !== app
+        || scan.reportPath !== join(dirname(path), "mutation.json") || !Number.isFinite(Date.parse(scan.startedAt))
+        || !(Date.parse(scan.finishedAt) >= Date.parse(scan.startedAt))) return;
+    requireLocalArtifact(scan.reportPath);
+    const { mtimeMs } = lstatSync(scan.reportPath);
+    const bytes = readFileSync(scan.reportPath);
+    if (hash(bytes) !== scan.reportSha256 || mtimeMs < Date.parse(scan.startedAt) || mtimeMs > Date.parse(scan.finishedAt)) return;
+    const report = JSON.parse(bytes.toString("utf8")) as Report;
+    if (report.schemaVersion !== "1.0" || report.projectRoot !== app || report.config?.jsonReporter?.fileName !== scan.reportPath
+        || report.config.incremental !== false) return;
+    const counts = Object.fromEntries(terminalMutantStatuses.map((status) => [status, 0])) as MutantCounts;
+    for (const file of Object.values(report.files)) {
+      if (typeof file.source !== "string") return;
+      for (const mutant of file.mutants) {
+        if (!Object.hasOwn(counts, mutant.status)) return;
+        counts[mutant.status as keyof MutantCounts]++;
+      }
+    }
+    if (!terminalMutantStatuses.every((status) => counts[status] === scan.counts?.[status])) return;
+    return { report, counts, scan, receipt };
+  } catch { return undefined; }
+}
+
+function reportInline(text: string): string {
+  const clean = stripVTControlCharacters(text).replace(/[\x00-\x1f\x7f]/g, " ");
+  const fence = "`".repeat(1 + Math.max(0, ...Array.from(clean.matchAll(/`+/g), (match) => match[0].length)));
+  return clean ? `${fence} ${clean} ${fence}` : "_(empty)_";
+}
+
+function renderMorningReport(dir: string, events: ShiftEvent[]): string {
+  const named = (name: string) => events.filter((event) => event.event === name);
+  const start = named("shift-started")[0];
+  const end = named("shift-ended").at(-1);
+  const time = (event?: ShiftEvent) => event && Number.isFinite(Date.parse(event.at))
+    ? new Date(event.at).toISOString().replace("T", " ").replace("Z", " UTC") : "time not recorded";
+  const span = (ms: number) => {
+    const seconds = Math.max(0, Math.round(ms / 1000));
+    return `${Math.floor(seconds / 3600)}h ${Math.floor(seconds / 60) % 60}m ${seconds % 60}s`;
+  };
+  const duration = start && end ? start.runId === end.runId ? end.elapsedMs - start.elapsedMs
+    : Date.parse(end.at) - Date.parse(start.at) : undefined;
+  const beats = [start, ...named("heartbeat"), end].filter((event): event is ShiftEvent => !!event);
+  const gaps = beats.slice(1).map((event, i) => {
+    const before = beats[i]!;
+    const wall = Date.parse(event.at) - Date.parse(before.at);
+    const mono = event.runId === before.runId ? event.elapsedMs - before.elapsedMs : wall;
+    return wall < 0 || mono < 0 ? Infinity : Math.max(wall, mono);
+  });
+  const directories = new Set([dir]);
+  // Continuation evidence is produced and validated by shiftHistory before reaching this renderer.
+  for (const event of named("slot-started")) if (event.checkpoint) directories.add(dirname(event.checkpoint));
+  const baselineEvent = events.find((event) => event.event === "baseline-ready" || event.event === "baseline-reused");
+  if (baselineEvent?.receiptPath) directories.add(dirname(dirname(baselineEvent.receiptPath)));
+  const baseline = archivedScan(baselineEvent, directories);
+  const endEvent = named("end-baseline-ready").at(-1);
+  const endScan = archivedScan(endEvent, directories);
+  const freshEnd = endScan && end && baseline && endScan.scan.reportPath !== baseline.scan.reportPath
+    && !endScan.scan.argv.includes("--mutate") && Date.parse(endScan.scan.startedAt) >= Date.parse(end.at)
+    && Object.keys(endScan.report.files).length === Object.keys(baseline.report.files).length
+    && Object.entries(baseline.report.files).every(([file, data]) => endScan.report.files[file]?.source === data.source)
+    ? endScan : undefined;
+  const pathLink = (path: string) => `[${basename(path)}](${relative(dir, path).split(sep).map(encodeURIComponent).join("/")})`;
+  let accepted = 0, retained = 0, rejected = 0, kills = 0, survived = 0, inconclusive = 0;
+  let best: string[] | undefined;
+  const failures: string[] = [];
+  for (const entry of named("slot-started")) {
+    const related = events.filter((event) => event.passId === entry.passId);
+    const checkpoint = entry.checkpoint;
+    let job: QueueJob | undefined;
+    if (checkpoint && basename(checkpoint) === `job-${entry.slot}.json`) {
+      try { requireLocalArtifact(checkpoint); job = json<QueueJob>(checkpoint); } catch { /* Missing evidence is reported below. */ }
+    }
+    const rounds = job?.rounds ?? [];
+    rejected += rounds.filter((round) => round.review?.decision === "reject").length;
+    const proposal = rounds.find((round) => round.review?.decision === "accept")?.proposal;
+    if (proposal) accepted++;
+    const kept = !!(proposal && job?.edit?.pending === false && job.vitest?.exitCode === 0 && !job.vitest.error
+      && (job.outcome === "kill-confirmed" || job.outcome === "test-added-vitest-passed"));
+    if (kept) retained++;
+    const verdict = related.filter((event) => event.event === "mutation-verdict").at(-1);
+    const focus = archivedScan(verdict, directories);
+    const unverifiedBefore = inconclusive;
+    if (kept && job && proposal) {
+      const source = focus?.report.files[job.target.file]?.source;
+      const test = focus?.report.testFiles?.[job.testFile]?.source;
+      const original = job.edit!.original;
+      const matches = focus && source !== undefined && hash(source) === job.inputs?.source
+        && focus.scan.reportSha256 === job.mutation?.scan.reportSha256;
+      const added = matches && test?.startsWith(original) && hash(original) === job.edit!.beforeHash && hash(test) === job.edit!.afterHash
+        ? { file: job.testFile, name: `night-crew: ${proposal.name}`.trimEnd(), line: original.split("\n").length + 2, text: test } : undefined;
+      const proof = matches ? classifyFocused(focus.report, job.target, added) : undefined;
+      if (proof?.status === "Killed" && verdict?.mutationStatus === "Killed" && job.mutation?.status === "Killed"
+          && focus && "status" in focus.receipt && focus.receipt.status === "Killed"
+          && proof.testIds?.every((id) => focus.receipt && "testIds" in focus.receipt && focus.receipt.testIds?.includes(id))) {
+        kills++;
+        const { start: from, end: to } = job.target.location;
+        const lines = source!.split(/\r?\n/);
+        const originalCode = from.line === to.line ? lines[from.line - 1]?.slice(from.column - 1, to.column - 1) : undefined;
+        if (!best && originalCode && originalCode.length <= 100 && job.target.replacement.length <= 100 && added && added.name.length <= 160) {
+          best = [`- ${reportInline(`${job.target.file}:${from.line}:${from.column}`)}: ${reportInline(originalCode)} → ${reportInline(job.target.replacement)} (${job.target.mutatorName}).`,
+            `- New test: ${reportInline(added.name)} at ${reportInline(`${added.file}:${added.line}`)}; Stryker attributes the kill to it ([focused verification](${relative(dir, verdict.receiptPath!).split(sep).map(encodeURIComponent).join("/")})).`];
+        }
+      } else if (proof?.status === "Survived" && verdict?.mutationStatus === "Survived") survived++;
+      else inconclusive++;
+    }
+    const failed = related.filter((event) => event.event === "slot-failed" ||
+      (event.event === "queue-resume-finished" && event.result === "failed")).at(-1);
+    const final = related.filter((event) => event.event === "pass-finished" || event.event === "queue-resume-finished").at(-1);
+    if (failed || !job || !final || job.outcome === "failed" || inconclusive > unverifiedBefore) {
+      const detail = related.filter((event) => event.progress?.failure).at(-1);
+      const info = detail?.progress?.failure;
+      const category = info && "errorKind" in info ? `${info.errorKind} (${info.category}${info.wireHttpStatus === undefined ? "" : `; HTTP ${info.wireHttpStatus}`})` : info?.category;
+      const failure = detail?.progress?.stage ?? job?.failure ?? (kept ? "focused verification inconclusive or missing" : "job evidence incomplete");
+      const saved = job && checkpoint ? `${pathLink(checkpoint)}: ${reportInline(job.stages?.at(-1)?.stage ?? "stage unavailable")}` : "no readable checkpoint";
+      failures.push(`- Pass ${entry.slot}${job?.target ? ` ${reportInline(`${job.target.file}:${job.target.location.start.line}`)}` : ""}, ${time(detail ?? failed ?? verdict ?? final ?? entry)}: ${reportInline(failure)}${category ? ` — ${reportInline(category)}` : ""}${detail?.progress?.durationMs === undefined ? "" : ` after ${span(detail.progress.durationMs)}`}. Saved: ${saved}${verdict?.receiptPath ? `; ${pathLink(verdict.receiptPath)}` : ""}. Action: ${job ? "review before retrying the target" : "inspect the run log before resuming"}.`);
+    }
+  }
+  for (const event of named("baseline-failed")) failures.push(`- Startup Stryker failed at ${time(event)}. Saved: ${event.receiptPath ? pathLink(event.receiptPath) : "events.jsonl only"}. Action: inspect the scan before dispatch.`);
+  const passes = named("pass-started");
+  const finals = named("pass-finished");
+  const count = (result: string) => finals.filter((event) => event.result === result).length;
+  const skips = named("slot-skipped");
+  const budgetSkips = skips.filter((event) => event.result === "budget-skipped" || event.reason?.startsWith("Fewer than two model requests")).length;
+  const lastBudget = events.filter((event) => event.modelBudget).at(-1)?.modelBudget;
+  const allocated = named("job-budget-reserved").reduce((sum, event) => sum + (event.requests ?? 0), 0);
+  const reserved = named("model-dispatch-reserved").length;
+  const budgetStopped = finals.filter((event) => event.result === "budget-skipped" && !skips.some((skip) => skip.passId === event.passId)).length
+    + named("slot-started").filter(({ passId }) => events.some((event) => event.passId === passId && event.stage === "revision-budget-unavailable")).length;
+  const dispatched = named("model-dispatched").length;
+  const score = (counts: MutantCounts) => {
+    const detected = counts.Killed + counts.Timeout;
+    const total = detected + counts.Survived + counts.NoCoverage;
+    return `${total ? `${(100 * detected / total).toFixed(2)}%` : "not measurable"} (${counts.Killed} killed, ${counts.Survived} survived, ${counts.NoCoverage} no coverage, ${counts.Timeout} timed out; ${counts.CompileError + counts.RuntimeError} errors, ${counts.Ignored} ignored)`;
+  };
+  return [
+    `# ${kills} verified focused ${kills === 1 ? "kill" : "kills"}; ${failures.length} ${failures.length === 1 ? "issue" : "issues"} to review`, "",
+    `**${basename(dir)}** · ${duration === undefined ? "duration unverified" : span(duration)} · ${time(start)} → ${time(end)}`, "",
+    `- **Continuity:** ${named("heartbeat").length} heartbeats; largest gap ${gaps.length && Number.isFinite(Math.max(...gaps)) ? `${(Math.max(...gaps) / 1000).toFixed(1)}s` : "unverified"}; ${gaps.filter((gap) => gap > maxHeartbeatGap).length} gaps over ${maxHeartbeatGap / 1000}s or with clock reversal.${named("shift-resumed").length ? ` ${named("shift-resumed").length} recorded continuation(s).` : ""}`,
+    `- **Requests:** ${lastBudget ? `${lastBudget.limit} limit` : "limit not logged"}; ${allocated} turn slots allocated, ${reserved} request reservations, ${lastBudget ? `${dispatched} recorded dispatches` : "actual dispatch count not separately logged"}.`,
+    `- **Passes:** ${passes.length} started, ${finals.length} closed; ${retained} tests kept (${accepted} accepted), ${kills} verified kills, ${survived} survived, ${inconclusive} inconclusive. ${count("failed")} failed, ${count("rejected")} rejected (${rejected} rejected decisions), ${count("turn-limit-reached")} turn limits, ${count("cannot-kill-candidate")} cannot-kill candidates, ${skips.length} skipped (${budgetSkips} budget), ${budgetStopped} stopped mid-job for budget.`,
+    `- **Startup mutation score:** ${baseline ? score(baseline.counts) + ` · ${pathLink(baselineEvent!.receiptPath!)}` : "not verified"}. ${freshEnd ? `**End score:** ${score(freshEnd.counts)} · ${pathLink(endEvent!.receiptPath!)}.` : "No verified end-of-shift full scan."}`,
+    "", "## Failures and evidence gaps", "", ...(failures.length ? failures : ["- No failed attempts or missing job evidence found."]),
+    ...(best ? ["", "## Best catch", "", ...best] : []), "", "## Human actions", "",
+    ...(failures.length ? ["1. Review the failed or inconclusive passes above before retrying their targets."] : []),
+    ...(kills ? [`${failures.length ? 2 : 1}. Review the retained tests and their focused verification receipts before merging.`] : []),
+    ...(!failures.length && !kills ? ["- No immediate action supported by the saved evidence."] : []),
+    "", "Details: [event log](events.jsonl) · [structured morning report](morning-report.json).", "",
+  ].join("\n");
 }
 
 async function resumeQueueJob(runName: string, filename: string, modelCalls?: number): Promise<void> {
@@ -2588,7 +2747,43 @@ function checkModelBudget(limit: number): void {
   console.log(`Model budget check passed (limit ${limit}): pair admission, reservation accounting and restart safety.`);
 }
 
+function savedMorningReport(runName: string) {
+  const dir = shiftDirectory(runName);
+  const evidence = shiftHistory(runName).events;
+  const summary = json<{ runId: string; endedAt: string }>(join(dir, "morning-report.json"));
+  if (!evidence.some((event) => event.event === "shift-ended" && event.runId === summary.runId && event.at === summary.endedAt)) {
+    throw new Error("The saved morning report and shift-end event do not match.");
+  }
+  return { dir, markdown: renderMorningReport(dir, evidence) };
+}
+
+function checkMorningReport(): void {
+  const empty = renderMorningReport(root, []);
+  assert.match(empty, /0 verified focused kills/);
+  assert.match(empty, /duration unverified/);
+  assert(!empty.includes("## Best catch"));
+  const { markdown } = savedMorningReport("run-1GU8aW");
+  for (const text of ["5 verified focused kills", "357 heartbeats", "24 turn slots allocated, 22 request reservations",
+    "12 started, 12 closed", "5 tests kept (5 accepted)", "2 failed, 2 rejected (5 rejected decisions)",
+    "3 skipped (3 budget)", "app-abort", "schema mismatch", "785 killed, 45 survived, 6 no coverage, 1 timed out",
+    "No verified end-of-shift full scan", "## Best catch"]) assert(markdown.includes(text), `Missing report evidence: ${text}`);
+  console.log("Morning report checks passed: missing evidence and archived shift totals, attribution, and failures.");
+}
+
 async function main(args: string[]): Promise<void> {
+  if (args.length === 1 && args[0] === "--check-morning-report") {
+    checkMorningReport();
+    return;
+  }
+  if (args.length === 2 && args[0] === "--render-morning-report") {
+    const { dir, markdown } = savedMorningReport(args[1]!);
+    const path = join(dir, "morning-report.v2.md");
+    const fd = openSync(path, "wx"); // Never replace an existing report or evidence.
+    try { writeFileSync(fd, markdown); fsyncSync(fd); }
+    finally { closeSync(fd); }
+    console.log(markdown);
+    return;
+  }
   if (args.length === 1 && args[0] === "--check-model-budget") {
     checkModelBudget(parseModelCalls(process.env.MODEL_CALLS));
     return;
@@ -2667,7 +2862,7 @@ async function main(args: string[]): Promise<void> {
     : undefined;
   const stopAfterApplied = second && args.length === 4 && args[2] === "--stop-after" && args[3] === "test-applied";
   if (args.length !== 0 && !shift && !resumeShift && !single && !resumeQueue && !third && !recoveryCheckpoint && !(second && args.length === 2) && !stopAfterApplied) {
-    throw new Error("Unsupported arguments. Use --shift, --resume-shift RUN, --shift-rehearsal, --check-mutation-evidence, --check-mutation-baseline, --check-mutation-scan, --check-mutation-focused RUN, --discover-mutation-baseline RUN, --queue-job, --resume-queue-job RUN JOB.json, --check-queue-model-failures, --check-queue-revision, --check-model-budget, --job second [--stop-after test-applied], --job third, --recover third|third-review-v2|shift-OTcnXe-job-1, --verify shift-OTcnXe-job-1, --inspect-run DIR, --check-local-runner, --check-review-parser, or --check-env-file PATH.");
+    throw new Error("Unsupported arguments. Use --shift, --resume-shift RUN, --shift-rehearsal, --check-mutation-evidence, --check-mutation-baseline, --check-mutation-scan, --check-mutation-focused RUN, --discover-mutation-baseline RUN, --queue-job, --resume-queue-job RUN JOB.json, --check-queue-model-failures, --check-queue-revision, --check-model-budget, --check-morning-report, --render-morning-report RUN, --job second [--stop-after test-applied], --job third, --recover third|third-review-v2|shift-OTcnXe-job-1, --verify shift-OTcnXe-job-1, --inspect-run DIR, --check-local-runner, --check-review-parser, or --check-env-file PATH.");
   }
   const envFile = join(root, ".env");
   if (existsSync(envFile)) loadEnvFile(envFile);
