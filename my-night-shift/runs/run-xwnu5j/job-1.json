@@ -1,0 +1,136 @@
+{
+  "version": 3,
+  "updatedAt": "2026-12-19T14:06:42.159Z",
+  "stages": [
+    {
+      "stage": "selected",
+      "at": "2026-12-19T13:59:18.708Z"
+    },
+    {
+      "stage": "round-1-model-dispatch-reserved",
+      "at": "2026-12-19T13:59:18.744Z"
+    },
+    {
+      "stage": "turn-1-designer-response-saved",
+      "at": "2026-12-19T13:59:47.038Z"
+    },
+    {
+      "stage": "round-1-review-dispatch-reserved",
+      "at": "2026-12-19T13:59:47.053Z"
+    },
+    {
+      "stage": "turn-1-review-decision-saved",
+      "at": "2026-12-19T13:59:58.517Z"
+    },
+    {
+      "stage": "round-2-model-dispatch-reserved",
+      "at": "2026-12-19T13:59:58.531Z"
+    },
+    {
+      "stage": "turn-2-designer-response-saved",
+      "at": "2026-12-19T14:03:02.343Z"
+    },
+    {
+      "stage": "round-2-review-dispatch-reserved",
+      "at": "2026-12-19T14:03:02.362Z"
+    },
+    {
+      "stage": "turn-2-review-decision-saved",
+      "at": "2026-12-19T14:05:40.568Z"
+    },
+    {
+      "stage": "round-3-model-dispatch-reserved",
+      "at": "2026-12-19T14:05:40.586Z"
+    },
+    {
+      "stage": "turn-3-designer-response-saved",
+      "at": "2026-12-19T14:06:01.808Z"
+    },
+    {
+      "stage": "round-3-review-dispatch-reserved",
+      "at": "2026-12-19T14:06:01.820Z"
+    },
+    {
+      "stage": "turn-3-review-decision-saved",
+      "at": "2026-12-19T14:06:42.150Z"
+    },
+    {
+      "stage": "cannot-kill-candidate",
+      "at": "2026-12-19T14:06:42.159Z"
+    }
+  ],
+  "target": {
+    "file": "src/cli.ts",
+    "location": {
+      "end": {
+        "column": 108,
+        "line": 236
+      },
+      "start": {
+        "column": 91,
+        "line": 236
+      }
+    },
+    "mutatorName": "ArithmeticOperator",
+    "replacement": "a.index + b.index"
+  },
+  "testFile": "tests/cli.test.ts",
+  "inputs": {
+    "source": "3176dcf2ccc394f340e98b693364c02715dfe66667303666f79982bde56e6873",
+    "baseline": "4d7260f5906fcdf4ff5ded3a02b025131befb567540df92518e8876399346fe7",
+    "test": "b39de2d2ae29fda262bb2e88e828bc1bdf2bf8d0beae83b012fe587f43e82be3"
+  },
+  "rounds": [
+    {
+      "requestStartedAt": "2026-12-19T13:59:18.744Z",
+      "cannotKill": {
+        "kind": "cannot-kill",
+        "file": "src/cli.ts",
+        "line": 236,
+        "reason": "The mutation changes only runCli's final ordering tie-break. Distinguishing it requires multiple valid issues with equal priority and score, plus captured output. runCli needs a CliIo object containing readFile, stdout, and stderr functions, but restricted JSON/date arguments cannot provide those callbacks. No other allowed symbol reaches the comparator."
+      },
+      "responseSavedAt": "2026-12-19T13:59:47.038Z",
+      "reviewRequestStartedAt": "2026-12-19T13:59:47.053Z",
+      "review": {
+        "decision": "reject",
+        "reason": "The existing 'sorts by priority, then score, then file order' test already distinguishes this mutant: its three medium, score-2 issues require input-index order, while a.index + b.index orders those ties differently. Withdraw the cannot-kill claim and account for this coverage."
+      },
+      "decisionSavedAt": "2026-12-19T13:59:58.517Z"
+    },
+    {
+      "requestStartedAt": "2026-12-19T13:59:58.531Z",
+      "cannotKill": {
+        "kind": "cannot-kill",
+        "file": "src/cli.ts",
+        "line": 236,
+        "reason": "The existing 'sorts by priority, then score, then file order' test already kills this mutant. No additional restricted call can observe the tie-break: only runCli reaches it, and runCli requires function-valued readFile, stdout, and stderr callbacks, which JSON/date arguments cannot encode. This is a proposal-format limitation, not a claim of equivalence or missing coverage."
+      },
+      "responseSavedAt": "2026-12-19T14:03:02.343Z",
+      "reviewRequestStartedAt": "2026-12-19T14:03:02.362Z",
+      "review": {
+        "decision": "reject",
+        "reason": "Verify the coverage claim: for distinct nonnegative indices, the mutated sum is positive in either argument order, so V8 can retain file order and the named test need not kill it. Resubmit using only the concrete callback/JSON restriction, or a permitted killing test."
+      },
+      "decisionSavedAt": "2026-12-19T14:05:40.568Z"
+    },
+    {
+      "requestStartedAt": "2026-12-19T14:05:40.586Z",
+      "cannotKill": {
+        "kind": "cannot-kill",
+        "file": "src/cli.ts",
+        "line": 236,
+        "reason": "Only runCli reaches this comparator. Distinguishing the index tie-break requires a successful run with multiple triaged issues and captured output, but runCli requires function-valued readFile, stdout, and stderr callbacks. The argument schema supplies only JSON values or dates, so it cannot construct the required I/O object; the other allowed symbols never execute this sort."
+      },
+      "responseSavedAt": "2026-12-19T14:06:01.808Z",
+      "reviewRequestStartedAt": "2026-12-19T14:06:01.820Z",
+      "review": {
+        "decision": "accept",
+        "reason": "The explanation is source- and mutation-specific: only runCli reaches this comparator, and JSON/date-only arguments cannot provide its function-valued I/O callbacks. No restricted test is apparent; accept only as a human-review candidate, not proof of equivalence."
+      },
+      "decisionSavedAt": "2026-12-19T14:06:42.150Z"
+    }
+  ],
+  "reviewPath": "accepted-after-revision",
+  "acceptedTurn": 3,
+  "outcome": "cannot-kill-candidate"
+}

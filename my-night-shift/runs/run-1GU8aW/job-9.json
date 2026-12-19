@@ -1,0 +1,94 @@
+{
+  "version": 3,
+  "updatedAt": "2026-12-18T19:40:01.621Z",
+  "stages": [
+    {
+      "stage": "selected",
+      "at": "2026-12-18T19:32:09.959Z"
+    },
+    {
+      "stage": "round-1-model-dispatch-reserved",
+      "at": "2026-12-18T19:32:09.965Z"
+    },
+    {
+      "stage": "proposal-saved",
+      "at": "2026-12-18T19:39:54.942Z"
+    },
+    {
+      "stage": "round-1-review-dispatch-reserved",
+      "at": "2026-12-18T19:39:54.954Z"
+    },
+    {
+      "stage": "review-decision-saved",
+      "at": "2026-12-18T19:40:01.608Z"
+    },
+    {
+      "stage": "revision-budget-unavailable",
+      "at": "2026-12-18T19:40:01.617Z"
+    },
+    {
+      "stage": "rejected",
+      "at": "2026-12-18T19:40:01.621Z"
+    }
+  ],
+  "target": {
+    "file": "src/cli.ts",
+    "location": {
+      "end": {
+        "column": 42,
+        "line": 230
+      },
+      "start": {
+        "column": 11,
+        "line": 230
+      }
+    },
+    "mutatorName": "ConditionalExpression",
+    "replacement": "false"
+  },
+  "testFile": "tests/cli.test.ts",
+  "inputs": {
+    "source": "3176dcf2ccc394f340e98b693364c02715dfe66667303666f79982bde56e6873",
+    "baseline": "dc46e349e57259381ffb7ccb62b4b8c12bc42fbcb749ca5997c95404865cf086",
+    "test": "b39de2d2ae29fda262bb2e88e828bc1bdf2bf8d0beae83b012fe587f43e82be3"
+  },
+  "rounds": [
+    {
+      "requestStartedAt": "2026-12-18T19:32:09.965Z",
+      "proposal": {
+        "path": "tests/cli.test.ts",
+        "name": "rethrows unexpected non-TriageError failures during issue triage",
+        "symbol": "runCli",
+        "invoke": "call",
+        "args": [
+          {
+            "value": [
+              "issues.json",
+              "--now",
+              "2026-06-15T12:00:00Z"
+            ]
+          },
+          {
+            "value": {
+              "issues.json": "[{\"title\":\"Broken date\",\"createdAt\":{\"toString\":null,\"valueOf\":null}}]"
+            }
+          }
+        ],
+        "assertion": {
+          "kind": "throws",
+          "path": [
+            "message"
+          ],
+          "expected": "Cannot convert object to primitive value"
+        }
+      },
+      "reviewRequestStartedAt": "2026-12-18T19:39:54.954Z",
+      "review": {
+        "decision": "reject",
+        "reason": "The second argument is a plain file map, not a CliIo. With readFile/stderr undefined, the original throws a different TypeError before triage, so the expected message assertion fails."
+      }
+    }
+  ],
+  "reviewPath": "revision-budget-unavailable",
+  "outcome": "rejected"
+}

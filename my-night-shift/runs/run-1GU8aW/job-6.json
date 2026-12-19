@@ -1,0 +1,127 @@
+{
+  "version": 3,
+  "updatedAt": "2026-12-18T18:15:29.562Z",
+  "stages": [
+    {
+      "stage": "selected",
+      "at": "2026-12-18T18:02:10.102Z"
+    },
+    {
+      "stage": "round-1-model-dispatch-reserved",
+      "at": "2026-12-18T18:02:10.109Z"
+    },
+    {
+      "stage": "proposal-saved",
+      "at": "2026-12-18T18:06:43.379Z"
+    },
+    {
+      "stage": "round-1-review-dispatch-reserved",
+      "at": "2026-12-18T18:06:43.394Z"
+    },
+    {
+      "stage": "review-decision-saved",
+      "at": "2026-12-18T18:10:06.156Z"
+    },
+    {
+      "stage": "round-2-model-dispatch-reserved",
+      "at": "2026-12-18T18:10:06.166Z"
+    },
+    {
+      "stage": "revised-proposal-saved",
+      "at": "2026-12-18T18:15:00.254Z"
+    },
+    {
+      "stage": "round-2-review-dispatch-reserved",
+      "at": "2026-12-18T18:15:00.268Z"
+    },
+    {
+      "stage": "revision-review-decision-saved",
+      "at": "2026-12-18T18:15:29.552Z"
+    },
+    {
+      "stage": "rejected-twice",
+      "at": "2026-12-18T18:15:29.560Z"
+    },
+    {
+      "stage": "rejected",
+      "at": "2026-12-18T18:15:29.562Z"
+    }
+  ],
+  "target": {
+    "file": "src/cli.ts",
+    "location": {
+      "end": {
+        "column": 31,
+        "line": 134
+      },
+      "start": {
+        "column": 5,
+        "line": 134
+      }
+    },
+    "mutatorName": "ConditionalExpression",
+    "replacement": "true"
+  },
+  "testFile": "tests/cli.test.ts",
+  "inputs": {
+    "source": "3176dcf2ccc394f340e98b693364c02715dfe66667303666f79982bde56e6873",
+    "baseline": "dc46e349e57259381ffb7ccb62b4b8c12bc42fbcb749ca5997c95404865cf086",
+    "test": "b39de2d2ae29fda262bb2e88e828bc1bdf2bf8d0beae83b012fe587f43e82be3"
+  },
+  "rounds": [
+    {
+      "requestStartedAt": "2026-12-18T18:02:10.109Z",
+      "proposal": {
+        "path": "tests/cli.test.ts",
+        "name": "rejects a numeric JSON document as the wrong shape",
+        "symbol": "parseIssuesDocument",
+        "invoke": "call",
+        "args": [
+          {
+            "value": "42"
+          }
+        ],
+        "assertion": {
+          "kind": "throws",
+          "path": [
+            "message"
+          ],
+          "expected": "Expected a JSON array of issues, or an object with an \"issues\" array."
+        }
+      },
+      "reviewRequestStartedAt": "2026-12-18T18:06:43.394Z",
+      "review": {
+        "decision": "reject",
+        "reason": "Existing wrong-shape coverage already includes '42' with the same message assertion. It also cannot distinguish the mutant: accessing `issues` on a non-null number yields undefined, so both versions throw identically."
+      }
+    },
+    {
+      "requestStartedAt": "2026-12-18T18:10:06.166Z",
+      "proposal": {
+        "path": "tests/cli.test.ts",
+        "name": "rejects a false JSON document as the wrong shape",
+        "symbol": "parseIssuesDocument",
+        "invoke": "call",
+        "args": [
+          {
+            "value": "false"
+          }
+        ],
+        "assertion": {
+          "kind": "throws",
+          "path": [
+            "message"
+          ],
+          "expected": "Expected a JSON array of issues, or an object with an \"issues\" array."
+        }
+      },
+      "reviewRequestStartedAt": "2026-12-18T18:15:00.268Z",
+      "review": {
+        "decision": "reject",
+        "reason": "With the condition forced to true, `false.issues` still evaluates to undefined and throws the same CliUsageError, so the test passes on the mutant. It also duplicates existing primitive wrong-shape coverage; the existing `null` case already distinguishes this mutation."
+      }
+    }
+  ],
+  "reviewPath": "rejected-twice",
+  "outcome": "rejected"
+}

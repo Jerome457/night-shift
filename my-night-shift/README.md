@@ -109,3 +109,9 @@ New shifts run Stryker once before selecting a target. The crew owns the config 
 After Vitest passes, the queue writes a focused Stryker receipt and verdict under `runs/run-*/job-*-stryker-*/`. A kill counts only when the exact selected mutation and the newly appended test are linked in the fresh report. The receipt distinguishes mutation verdict from process exit. On Windows, a complete report followed by forced cleanup can be `exit-unconfirmed`, never a fabricated exit `0`. A Vitest-passing test can remain even when its mutation verdict is `Survived` or `inconclusive`.
 
 For a bounded check with no agents, `npm.cmd start -- --check-mutation-evidence` checks classification in memory; `npm.cmd start -- --check-mutation-scan` runs a real full scan and, if it finds a survivor, one focused probe without applying a test. The latter writes a new run directory and does not load credentials or start a shift.
+
+## Queue request budget and review turns
+
+Set `MODEL_CALLS` in the environment or `.env` for `--shift` and `--queue-job`. It defaults to `24`; use `0` to skip model jobs. The budget is shared across passes. A turn starts only when two slots remain; a resumed turn with a saved designer response can use its remaining reviewer slot. The run records the cap, durable reservations, and requests handed to fetch. A reservation with an uncertain outcome still counts and is never replayed. A continuation cannot raise the saved cap.
+
+Each job allows up to five designer/reviewer turns. Rejections feed the next turn; five rejections end the job with `turn-limit-reached`. A reviewer-approved `cannot-kill-candidate` leaves tests untouched and is only a lead for human review, not proof of equivalence. Only a kill attributed by focused Stryker is recorded as `kill-confirmed`.

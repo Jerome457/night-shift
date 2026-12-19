@@ -1,0 +1,97 @@
+{
+  "version": 3,
+  "updatedAt": "2026-12-18T19:11:20.106Z",
+  "stages": [
+    {
+      "stage": "selected",
+      "at": "2026-12-18T19:02:09.749Z"
+    },
+    {
+      "stage": "round-1-model-dispatch-reserved",
+      "at": "2026-12-18T19:02:09.756Z"
+    },
+    {
+      "stage": "proposal-saved",
+      "at": "2026-12-18T19:07:01.880Z"
+    },
+    {
+      "stage": "round-1-review-dispatch-reserved",
+      "at": "2026-12-18T19:07:01.894Z"
+    },
+    {
+      "stage": "review-decision-saved",
+      "at": "2026-12-18T19:07:13.475Z"
+    },
+    {
+      "stage": "round-2-model-dispatch-reserved",
+      "at": "2026-12-18T19:07:13.491Z"
+    },
+    {
+      "stage": "failed",
+      "at": "2026-12-18T19:11:20.106Z"
+    }
+  ],
+  "target": {
+    "file": "src/cli.ts",
+    "location": {
+      "end": {
+        "column": 34,
+        "line": 158
+      },
+      "start": {
+        "column": 9,
+        "line": 158
+      }
+    },
+    "mutatorName": "ConditionalExpression",
+    "replacement": "true"
+  },
+  "testFile": "tests/cli.test.ts",
+  "inputs": {
+    "source": "3176dcf2ccc394f340e98b693364c02715dfe66667303666f79982bde56e6873",
+    "baseline": "dc46e349e57259381ffb7ccb62b4b8c12bc42fbcb749ca5997c95404865cf086",
+    "test": "b39de2d2ae29fda262bb2e88e828bc1bdf2bf8d0beae83b012fe587f43e82be3"
+  },
+  "rounds": [
+    {
+      "requestStartedAt": "2026-12-18T19:02:09.756Z",
+      "proposal": {
+        "path": "tests/cli.test.ts",
+        "name": "night-crew: reports a non-string issue title without crashing",
+        "symbol": "runCli",
+        "invoke": "call",
+        "args": [
+          {
+            "value": [
+              "issues.json",
+              "--now",
+              "2026-06-15T12:00:00Z"
+            ]
+          },
+          {
+            "value": {
+              "issues.json": "[{\"title\":42,\"createdAt\":\"2026-06-15T09:00:00Z\"}]"
+            }
+          }
+        ],
+        "assertion": {
+          "kind": "equal",
+          "path": [
+            "code"
+          ],
+          "expected": 1
+        }
+      },
+      "reviewRequestStartedAt": "2026-12-18T19:07:01.894Z",
+      "review": {
+        "decision": "reject",
+        "reason": "The test passes a file map instead of a CliIo. On the original, io.readFile is missing, and the catch then calls missing io.stderr, so it throws rather than returning an object with code 1; it cannot pass on the original or distinguish the mutant."
+      }
+    },
+    {
+      "requestStartedAt": "2026-12-18T19:07:13.491Z"
+    }
+  ],
+  "outcome": "failed",
+  "failure": "writer-or-proposal"
+}

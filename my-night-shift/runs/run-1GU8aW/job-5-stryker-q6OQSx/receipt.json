@@ -1,0 +1,122 @@
+{
+  "startedAt": "2026-12-18T17:37:41.583Z",
+  "cwd": "D:\\hackathon\\app",
+  "argv": [
+    "C:\\Program Files\\nodejs\\node.exe",
+    "node_modules/@stryker-mutator/core/bin/stryker.js",
+    "run",
+    "D:\\hackathon\\my-night-shift\\runs\\run-1GU8aW\\job-5-stryker-q6OQSx\\stryker.json",
+    "--mutate",
+    "src/cli.ts:128:37-128:46"
+  ],
+  "configPath": "D:\\hackathon\\my-night-shift\\runs\\run-1GU8aW\\job-5-stryker-q6OQSx\\stryker.json",
+  "reportPath": "D:\\hackathon\\my-night-shift\\runs\\run-1GU8aW\\job-5-stryker-q6OQSx\\mutation.json",
+  "finishedAt": "2026-12-18T17:37:43.420Z",
+  "process": {
+    "argv": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "node_modules/@stryker-mutator/core/bin/stryker.js",
+      "run",
+      "D:\\hackathon\\my-night-shift\\runs\\run-1GU8aW\\job-5-stryker-q6OQSx\\stryker.json",
+      "--mutate",
+      "src/cli.ts:128:37-128:46"
+    ],
+    "exitCode": 0,
+    "signal": null,
+    "exitEvent": {
+      "at": "2026-12-18T17:37:43.413Z",
+      "code": 0,
+      "signal": null
+    },
+    "closeEvent": {
+      "at": "2026-12-18T17:37:43.417Z",
+      "code": 0,
+      "signal": null
+    },
+    "drainExpired": false,
+    "strykerDone": true
+  },
+  "execution": "exit-confirmed",
+  "processLog": "D:\\hackathon\\my-night-shift\\runs\\run-1GU8aW\\job-5-stryker-q6OQSx\\process-output.json",
+  "output": {
+    "entries": [
+      {
+        "event": "output",
+        "at": "2026-12-18T17:37:42.129Z",
+        "stream": "stdout",
+        "text": "\u001b[32m23:07:42 (4840) INFO ProjectReader\u001b[39m Found 1 of 59 file(s) to be mutated.\n"
+      },
+      {
+        "event": "output",
+        "at": "2026-12-18T17:37:42.273Z",
+        "stream": "stdout",
+        "text": "\u001b[32m23:07:42 (4840) INFO Instrumenter\u001b[39m Instrumented 1 source file(s) with 1 mutant(s)\n"
+      },
+      {
+        "event": "output",
+        "at": "2026-12-18T17:37:42.421Z",
+        "stream": "stdout",
+        "text": "\u001b[32m23:07:42 (4840) INFO ConcurrencyTokenProvider\u001b[39m Creating 2 test runner process(es).\n"
+      },
+      {
+        "event": "output",
+        "at": "2026-12-18T17:37:42.695Z",
+        "stream": "stdout",
+        "text": "\u001b[32m23:07:42 (4840) INFO BroadcastReporter\u001b[39m Detected that current console does not support the \"progress\" reporter, downgrading to \"progress-append-only\" reporter\n"
+      },
+      {
+        "event": "output",
+        "at": "2026-12-18T17:37:42.998Z",
+        "stream": "stdout",
+        "text": "\u001b[32m23:07:42 (4840) INFO DryRunExecutor\u001b[39m Starting initial test run (vitest test runner with \"perTest\" coverage analysis). This may take a while.\n"
+      },
+      {
+        "event": "output",
+        "at": "2026-12-18T17:37:43.158Z",
+        "stream": "stdout",
+        "text": "\u001b[32m23:07:43 (4840) INFO DryRunExecutor\u001b[39m Initial test run succeeded. Ran 65 tests in 0 seconds (net 11.599800000000187 ms, overhead 141.4001999999998 ms).\n"
+      },
+      {
+        "event": "output",
+        "at": "2026-12-18T17:37:43.259Z",
+        "stream": "stdout",
+        "text": "\r\n----------|------------------|----------|-----------|------------|----------|----------|\r\n          | % Mutation score |          |           |            |          |          |\r\nFile      |  total | covered | # killed | # timeout | # survived | # no cov | # errors |\r\n----------|--------|---------|----------|-----------|------------|----------|----------|\r\nAll files | 100.00 |  100.00 |        1 |         0 |          0 |        0 |        0 |\r\n cli.ts   | 100.00 |  100.00 |        1 |         0 |          0 |        0 |        0 |\r\n----------|--------|---------|----------|-----------|------------|----------|----------|\r\n"
+      },
+      {
+        "event": "output",
+        "at": "2026-12-18T17:37:43.259Z",
+        "stream": "stdout",
+        "text": "\u001b[32m23:07:43 (4840) INFO JsonReporter\u001b[39m Your report can be found at: file:///D:/hackathon/my-night-shift/runs/run-1GU8aW/job-5-stryker-q6OQSx/mutation.json\n"
+      },
+      {
+        "event": "output",
+        "at": "2026-12-18T17:37:43.261Z",
+        "stream": "stdout",
+        "text": "\u001b[32m23:07:43 (4840) INFO MutationTestExecutor\u001b[39m Done in 1 second.\n"
+      },
+      {
+        "event": "exit",
+        "at": "2026-12-18T17:37:43.413Z",
+        "code": 0,
+        "signal": null
+      },
+      {
+        "event": "close",
+        "at": "2026-12-18T17:37:43.417Z",
+        "code": 0,
+        "signal": null
+      }
+    ],
+    "truncated": false
+  },
+  "reportSha256": "6764e60b92fdf57895aa7ad366600450f35afe8cc6e566d4c001173246d6c866",
+  "counts": {
+    "Killed": 1,
+    "Survived": 0,
+    "NoCoverage": 0,
+    "Timeout": 0,
+    "CompileError": 0,
+    "RuntimeError": 0,
+    "Ignored": 0
+  }
+}
