@@ -1187,7 +1187,7 @@ function loadMutationReport(path: string, startedAt?: string) {
   return { report, counts, sha256: hash(bytes) };
 }
 
-function baselineInputHash(): string {
+function baselineInputHash(comparePaths = (a: string, b: string) => a.localeCompare(b, "en") || compareText(a, b)): string {
   const paths = ["package-lock.json", "package.json", "vitest.config.ts"];
   const collect = (dir: string) => {
     for (const entry of readdirSync(checkedAppFile(dir), { withFileTypes: true })) {
@@ -1198,7 +1198,7 @@ function baselineInputHash(): string {
     }
   };
   collect("src");
-  return hash(JSON.stringify([hash(read(join(root, "stryker.config.json"))), ...paths.sort().map((path) =>
+  return hash(JSON.stringify([hash(read(join(root, "stryker.config.json"))), ...paths.sort(comparePaths).map((path) =>
     [path, hash(readFileSync(checkedAppFile(path)))])]));
 }
 
@@ -1321,7 +1321,9 @@ function validatedBaseline(dir: string, discoveryOnly = false): MutationScan {
   const start = json<Pick<MutationScan, "argv" | "startedAt" | "inputSha256" | "reportPath">>(started);
   if (scan.reportPath !== join(dir, "mutation.json") || scan.reportPath !== start.reportPath || scan.inputSha256 !== start.inputSha256
       || scan.startedAt !== start.startedAt || !Number.isFinite(Date.parse(scan.startedAt)) || !(Date.parse(scan.finishedAt) >= Date.parse(scan.startedAt))
-      || scan.configPath !== join(dir, "stryker.json") || scan.cwd !== app || scan.inputSha256 !== baselineInputHash()
+      || scan.configPath !== join(dir, "stryker.json") || scan.cwd !== app
+      // Older receipts used JavaScript's default code-unit order.
+      || (scan.inputSha256 !== baselineInputHash() && scan.inputSha256 !== baselineInputHash(compareText))
       || JSON.stringify(scan.argv) !== JSON.stringify(start.argv) || scan.argv.slice(1).join("\n") !== [strykerCli, "run", scan.configPath].join("\n")
       || scan.execution !== scanExecution({ ...scan.process, stdout: "", stderr: "" })) {
     throw new UnsafeQueueState("Incomplete or stale shift baseline; no jobs can dispatch.");
