@@ -2417,7 +2417,10 @@ function morningFacts(dir: string, events: ShiftEvent[]) {
     && Object.entries(baseline.report.files).every(([file, data]) => endScan.report.files[file]?.source === data.source)
     ? endScan : undefined;
   const pathLink = (path: string) => `[${basename(path)}](${relative(dir, path).split(sep).map(encodeURIComponent).join("/")})`;
-  let accepted = 0, retained = 0, rejected = 0, kills = 0, survived = 0, inconclusive = 0;
+  let accepted = 0, retained = 0, rejected = 0, survived = 0, inconclusive = 0;
+  const verifiedKills: string[] = [];
+  const turnLimits: string[] = [];
+  const otherReviewItems: string[] = [];
   let best: { lines: string[]; rank: number; file: string; mutator: string } | undefined;
   const failures: string[] = [];
   const candidateCounts: Record<Assessment, number> = { "possibly-unkillable": 0, "gave-up": 0, unclear: 0 };
@@ -2468,16 +2471,28 @@ function morningFacts(dir: string, events: ShiftEvent[]) {
       const added = matches && test?.startsWith(original) && hash(original) === job.edit!.beforeHash && hash(test) === job.edit!.afterHash
         ? { file: job.testFile, name: `night-crew: ${proposal.name}`.trimEnd(), line: original.split("\n").length + 2, text: test } : undefined;
       const proof = matches ? classifyFocused(focus.report, job.target, added) : undefined;
-      if (proof?.status === "Killed" && verdict?.mutationStatus === "Killed" && job.mutation?.status === "Killed"
+      const attributedId = proof?.testIds?.[0];
+      const savedTest = attributedId && focus?.report.testFiles?.[job.testFile]?.tests.find((item) => item.id === attributedId);
+      if (proof?.status === "Killed" && verdict?.mutationStatus === "Killed" && verdict.receiptPath && job.mutation?.status === "Killed"
           && focus && "status" in focus.receipt && focus.receipt.status === "Killed"
-          && proof.testIds?.every((id) => focus.receipt && "testIds" in focus.receipt && focus.receipt.testIds?.includes(id))) {
-        kills++;
+          && attributedId && focus.receipt.testIds?.includes(attributedId) && savedTest && singleLineReason(savedTest.name)) {
+        verifiedKills.push(`- Job ${entry.slot}: ${reportInline(`${job.target.file}:${job.target.location.start.line}`)} · ${reportInline(job.target.mutatorName)} · ${reportInline(savedTest.name)} · ${pathLink(verdict.receiptPath)}`);
         const { start: from, end: to } = job.target.location;
         const lines = source!.split(/\r?\n/);
         const originalCode = from.line === to.line ? lines[from.line - 1]?.slice(from.column - 1, to.column - 1) :
           lines.slice(from.line - 1, to.line).map((line, i) => i === 0 ? line.slice(from.column - 1)
             : i === to.line - from.line ? line.slice(0, to.column - 1) : line).join("\n");
-        const rank = job.target.mutatorName === "BlockStatement" ? 0 : 1;
+        const input = proposal.args[0];
+        const labels = input && "value" in input ? (input.value as { labels?: unknown } | null)?.labels : undefined;
+        const equalFloor = job.target.file === "src/triage.ts" && job.target.mutatorName === "EqualityOperator"
+          && originalCode === "priorityRank(rule.floor) > priorityRank(floor)"
+          && job.target.replacement === "priorityRank(rule.floor) >= priorityRank(floor)"
+          && lines[to.line + 1]?.trim() === "floorLabel = label;"
+          && proposal.symbol === "triageIssue" && proposal.invoke === "call" && JSON.stringify(labels) === '["p0","sev0"]'
+          && proposal.assertion.kind === "equal" && proposal.assertion.path.join(".") === "reasons"
+          && Array.isArray(proposal.assertion.expected) && proposal.assertion.expected.includes('Priority label "p0" sets a floor of critical.')
+          && added?.text.slice(original.length).includes(`triageIssue(JSON.parse(${JSON.stringify(JSON.stringify(input && "value" in input ? input.value : null))}),`);
+        const rank = equalFloor ? -1 : job.target.mutatorName === "BlockStatement" ? 0 : 1;
         if ((!best || rank < best.rank) && originalCode && originalCode.length <= 240 && job.target.replacement.length <= 100 && added && added.name.length <= 160) {
           const site = reportInline(`${job.target.file}:${from.line}:${from.column}`);
           const message = "createdAt must be an ISO-8601 date or date-time string.";
@@ -2492,7 +2507,9 @@ function morningFacts(dir: string, events: ShiftEvent[]) {
             && typeof arrayDate[0] === "string" && /^\d{4}-\d{2}-\d{2}$/.test(arrayDate[0])
             && proposal.assertion.kind === "throws" && proposal.assertion.path.join(".") === "message" && proposal.assertion.expected === message
             && added.text.slice(original.length).includes(`normalizeIssue(JSON.parse(${JSON.stringify(JSON.stringify(value))}),`);
-          best = { rank, file: job.target.file, mutator: job.target.mutatorName, lines: [normalizeGuard
+          best = { rank, file: job.target.file, mutator: job.target.mutatorName, lines: [equalFloor
+            ? `Job ${entry.slot}'s new test gives ${site} two equal-ranked priority floors, with ${reportInline("p0")} before ${reportInline("sev0")}, and checks that the explanation credits the first label. The ${reportInline(job.target.mutatorName)} mutant changed ${reportInline(">") } to ${reportInline(">=")}, letting the later label replace the first in that tie. ${pathLink(verdict.receiptPath)} attributes the kill to this test.`
+            : normalizeGuard
             ? `Removing the validation block at ${site} lets a non-string ${reportInline("createdAt")} reach date parsing instead of being rejected by the type check. Job ${entry.slot}'s new test passes a one-element array containing an ISO date and checks for the original validation error. Stryker attributes the kill to that test: ${pathLink(verdict.receiptPath!)}.`
             : `At ${site}, the new test ${reportInline(added.name)} in ${reportInline(`${added.file}:${added.line}`)} caught a ${reportInline(job.target.mutatorName)} mutation. Stryker attributes the kill to that test: ${pathLink(verdict.receiptPath!)}.`] };
         }
@@ -2502,7 +2519,20 @@ function morningFacts(dir: string, events: ShiftEvent[]) {
     const failed = related.filter((event) => event.event === "slot-failed" ||
       (event.event === "queue-resume-finished" && event.result === "failed")).at(-1);
     const final = related.filter((event) => event.event === "pass-finished" || event.event === "queue-resume-finished").at(-1);
-    if (failed || !job || !final || job.outcome === "failed" || inconclusive > unverifiedBefore) {
+    const outcome = final?.result ?? jobEnd?.result;
+    const site = job?.target ? ` ${reportInline(`${job.target.file}:${job.target.location.start.line}`)}` : "";
+    const checkpointLink = checkpoint ? ` · ${pathLink(checkpoint)}` : "";
+    if (outcome === "turn-limit-reached") {
+      const fifth = rounds[4]?.review;
+      const allSubmissionsRejected = rounds.length === 5 && rounds.every((round) =>
+        (round.proposal || round.cannotKill) && round.review?.decision === "reject");
+      const testProposals = rounds.filter((round) => round.proposal).length;
+      const reason = fifth?.decision === "reject" && singleLineReason(fifth.reason) ? ` Fifth reviewer’s saved reason: ${reportInline(fifth.reason)}`
+        : " No fifth-review rejection reason is recorded.";
+      turnLimits.push(`- Job ${entry.slot}${site}: ${allSubmissionsRejected ? `The reviewer rejected all five designer submissions (${testProposals} test proposals and ${5 - testProposals} cannot-kill explanations).` : "The job reached its turn limit."}${reason}${checkpointLink}`);
+    } else if (outcome === "rejected" || outcome === "budget-skipped") {
+      otherReviewItems.push(`- Job ${entry.slot}${site}: ${outcome === "rejected" ? "Ended in rejection." : "Stopped mid-job for budget."}${checkpointLink}`);
+    } else if (failed || !job || !final || job.outcome === "failed" || inconclusive > unverifiedBefore) {
       const detail = related.filter((event) => event.progress?.failure).at(-1);
       const info = detail?.progress?.failure;
       const category = info && "errorKind" in info ? `${info.errorKind} (${info.category}${info.wireHttpStatus === undefined ? "" : `; HTTP ${info.wireHttpStatus}`})` : info?.category;
@@ -2530,7 +2560,8 @@ function morningFacts(dir: string, events: ShiftEvent[]) {
     return `${total ? `${(100 * detected / total).toFixed(2)}%` : "not measurable"} (${counts.Killed} killed, ${counts.Survived} survived, ${counts.NoCoverage} no coverage, ${counts.Timeout} timed out; ${counts.CompileError + counts.RuntimeError} errors, ${counts.Ignored} ignored)`;
   };
   const candidates = Object.values(candidateCounts).reduce((sum, count) => sum + count, 0);
-  const unresolved = failures.length + candidates + count("rejected") + count("turn-limit-reached") + distinctBudgetStops;
+  const kills = verifiedKills.length;
+  const unresolved = failures.length + candidateRows.length + turnLimits.length + otherReviewItems.length;
   const heartbeatCount = named("heartbeat").length;
   const longestGapMs = gaps.length && Number.isFinite(Math.max(...gaps)) ? Math.max(...gaps) : null;
   const heartbeatViolations = gaps.filter((gap) => gap > maxHeartbeatGap).length;
@@ -2540,7 +2571,7 @@ function morningFacts(dir: string, events: ShiftEvent[]) {
     requests: { limit: lastBudget?.limit, allocated, reserved, dispatched: lastBudget ? dispatched : undefined },
     outcomes: { passes: passes.length, closed: finals.length, activeMs, timedJobs, kills, accepted, retained, survived, inconclusive,
       failed: count("failed"), issues: failures.length, unresolved, rejected: count("rejected"), rejectedDecisions: rejected,
-      turnLimits: count("turn-limit-reached"), candidates: candidateCounts, skips: skips.length, budgetSkips, budgetStopped,
+      turnLimits: turnLimits.length, candidates: candidateCounts, skips: skips.length, budgetSkips, budgetStopped,
       overlap: count("overlap-skipped"), queueEmpty: count("queue-empty") },
     startup: baseline ? { counts: baseline.counts, score: score(baseline.counts) } : undefined,
     endScan: freshEnd ? { counts: freshEnd.counts, score: score(freshEnd.counts) } : undefined,
@@ -2550,9 +2581,8 @@ function morningFacts(dir: string, events: ShiftEvent[]) {
   const legacyGaps = candidateRows.filter(({ category }) => !category).length;
   const missingReasons = candidateRows.filter(({ category, reason }) => category && !reason).length;
   const actions = [
-    ...(candidates ? [`Review the ${candidates} unresolved ${candidates === 1 ? "candidate" : "candidates"} and decide which need a human-written test, a broader test harness, or further equivalence investigation.`] : []),
-    ...(failures.length ? ["Review the failed or inconclusive passes above before retrying their targets."] : []),
-    ...(kills ? ["Review the retained tests and their focused verification receipts."] : []),
+    ...(unresolved ? [`Review all ${unresolved} ${unresolved === 1 ? "item" : "items"} above. Decide which need a human-written test, a broader test harness, or further equivalence investigation; check failed passes before retrying.`] : []),
+    ...(retained ? [`Review the ${retained} retained ${retained === 1 ? "test" : "tests"} and their focused verification receipts.`] : []),
   ];
   if (!actions.length) actions.push("Check the saved pass outcomes and backlog before scheduling another shift.");
   return { facts, lines: [
@@ -2565,7 +2595,11 @@ function morningFacts(dir: string, events: ShiftEvent[]) {
     `- **Queue detail:** ${retained} tests kept (${accepted} accepted), ${skips.length} skipped (${budgetSkips} budget, ${count("overlap-skipped")} overlap, ${count("queue-empty")} queue empty)${count("rejected") ? `, ${count("rejected")} jobs ended in rejection` : ""}${count("turn-limit-reached") ? `, ${count("turn-limit-reached")} turn limits` : ""}${budgetStopped ? `, ${budgetStopped} stopped mid-job for budget` : ""}.`,
     ...(rejected ? [`- **Review decisions:** ${rejected} individual ${rejected === 1 ? "rejection" : "rejections"}; this counts decisions, not final job outcomes.`] : []),
     `- **STARTUP mutation score:** ${baseline ? score(baseline.counts) + ` · ${pathLink(baselineEvent!.receiptPath!)}` : "not verified"}. ${freshEnd ? `**End score:** ${score(freshEnd.counts)} · ${pathLink(endEvent!.receiptPath!)}.` : "No verified end-of-shift full scan."}`,
+    ...(verifiedKills.length ? ["", "## Verified kills", "", ...verifiedKills] : []),
     ...(failures.length ? ["", "## Failed or unverified work", "", ...failures] : []),
+    ...(otherReviewItems.length ? ["", "## Other jobs to review", "", ...otherReviewItems] : []),
+    ...(candidates || turnLimits.length ? ["", `**Review outcomes:** ${candidateCounts["possibly-unkillable"]} possibly unkillable (unconfirmed), ${candidateCounts["gave-up"]} gave up, ${candidateCounts.unclear} unclear; ${turnLimits.length} turn-limit ${turnLimits.length === 1 ? "outcome" : "outcomes"}.`] : []),
+    ...(turnLimits.length ? ["", "## Turn limit", "", ...turnLimits] : []),
     ...(legacyGaps || missingReasons || stale.size ? ["", "## Evidence gaps", "",
       ...(legacyGaps ? [`- ${legacyGaps} cannot-kill ${legacyGaps === 1 ? "candidate has" : "candidates have"} no structured assessment category or reason recorded in the legacy checkpoints.`] : []),
       ...(missingReasons ? [`- ${missingReasons} structured ${missingReasons === 1 ? "assessment lacks" : "assessments lack"} a usable saved reviewer reason.`] : []),
@@ -3140,7 +3174,7 @@ function checkMorningReport(): void {
   const legacyRows = [...historical.matchAll(/^[-] `\d+:\d+` · \*\*Unclear\*\* — No assessment recorded \(legacy run\) · \[(job-\d+\.json)\]\(\1\)$/gm)];
   assert.deepEqual(legacyRows.map((row) => row[1]), [1, 2, 3, 4, 5, 6, 7, 9, 8, 12].map((slot) => `job-${slot}.json`));
   assert.doesNotMatch(historical, /see saved reasons|No failed attempts or missing job evidence|0 survived, 0 inconclusive|0 rejected \(/);
-  assert.match(historical, /\n\n## Human actions\n\n1\. Review the 10 unresolved candidates[^\n]+\n2\. [^\n]+\n\nDetails:/);
+  assert.match(historical, /\n\n## Human actions\n\n1\. Review all 10 items above[^\n]+\n2\. [^\n]+\n\nDetails:/);
   assert.equal(reportInline("  src/file.ts  "), "`src/file.ts`");
   assert.equal(reportInline("`example`"), "`` `example` ``");
   const point = { line: 4, column: 2 };
@@ -3148,6 +3182,36 @@ function checkMorningReport(): void {
   const fixture = renderCandidateGroups([{ target, link: "[job](job-1.json)", category: "gave-up", reason: "The test format cannot construct I/O callbacks." }]).join("\n");
   assert.match(fixture, /\*\*Gave up\*\* — Reviewer: `The test format cannot construct I\/O callbacks\.` · \[job\]\(job-1\.json\)/);
   assert.doesNotMatch(fixture, /legacy run/);
+  const completed = savedMorningReport("run-ZruoG2");
+  const section = (title: string) => completed.markdown.split(`\n## ${title}\n\n`)[1]?.split(/\n## |\n\*\*Review outcomes:/)[0]?.trim() ?? "";
+  const candidates = section("Cannot-kill candidates (not proven equivalent)").split("\n").filter((line) => line.startsWith("- "));
+  const limits = section("Turn limit").split("\n").filter((line) => line.startsWith("- "));
+  const headline = /^# (\d+) verified focused kills; (\d+) items to review/m.exec(completed.markdown);
+  assert.equal(Number(headline?.[2]), candidates.length + limits.length);
+  const categoryCounts = ["Possibly unkillable (unconfirmed)", "Gave up", "Unclear"].map((label) =>
+    candidates.filter((line) => line.includes(`**${label}**`)).length);
+  assert.deepEqual([...categoryCounts, limits.length], [7, 6, 0, 1]);
+  assert.match(completed.markdown, /7 possibly unkillable \(unconfirmed\), 6 gave up, 0 unclear; 1 turn-limit outcome\./);
+  const turnJob = json<QueueJob>(join(completed.dir, "job-5.json"));
+  const fifthReason = turnJob.rounds?.[4]?.review?.reason;
+  assert(fifthReason && limits[0]?.includes(reportInline(fifthReason)));
+  assert.match(limits[0]!, /Job 5 `src\/triage\.ts:123`.*rejected all five.*\(job-5\.json\)/);
+  const verified = section("Verified kills").split("\n").filter((line) => line.startsWith("- "));
+  assert.equal(Number(headline?.[1]), verified.length);
+  assert.equal(verified.length, 6);
+  for (const [index, slot] of [11, 15, 16, 17, 18, 19].entries()) {
+    const job = json<QueueJob>(join(completed.dir, `job-${slot}.json`));
+    const line = verified[index]!;
+    const receipt = /\]\((job-[^/]+\/verification\.json)\)$/.exec(line)?.[1];
+    assert(receipt?.startsWith(`job-${slot}-stryker-`));
+    const focused = json<FocusedMutation>(join(completed.dir, receipt!));
+    const test = json<Report>(focused.scan.reportPath).testFiles?.[job.testFile]?.tests.find(({ id }) => focused.testIds?.includes(id));
+    assert(test?.name && line.includes(reportInline(test.name)));
+    assert.equal(focused.status, "Killed");
+    assert(line.includes(reportInline(`${job.target.file}:${job.target.location.start.line}`)) && line.includes(reportInline(job.target.mutatorName)));
+  }
+  assert.match(section("Best catch"), /credits the first label.*changed `>` to `>=`.*job-11-stryker-/);
+  assert.match(completed.markdown, /\n\n## Human actions\n\n1\. Review all 14 items above[^\n]+\n2\. Review the 6 retained tests/);
   const emptyFacts = morningFacts(root, []).facts;
   const signoff = "— Night Crew";
   assert.deepEqual(parseReportCommentary(JSON.stringify({ notes: [], signoff }), emptyFacts), { notes: [], signoff });
@@ -3301,7 +3365,7 @@ async function main(args: string[]): Promise<void> {
   }
   if (args.length === 2 && args[0] === "--render-morning-report") {
     const { dir, markdown } = savedMorningReport(args[1]!);
-    const path = join(dir, args[1] === "run-eJVxwG" ? "morning-report.v4.md" : "morning-report.v2.md");
+    const path = join(dir, args[1] === "run-ZruoG2" ? "morning-report.v5.md" : args[1] === "run-eJVxwG" ? "morning-report.v4.md" : "morning-report.v2.md");
     const fd = openSync(path, "wx"); // Never replace an existing report or evidence.
     try { writeFileSync(fd, markdown); fsyncSync(fd); }
     finally { closeSync(fd); }

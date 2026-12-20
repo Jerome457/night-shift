@@ -1,0 +1,75 @@
+{
+  "version": 3,
+  "updatedAt": "2026-12-20T08:50:55.574Z",
+  "stages": [
+    {
+      "stage": "selected",
+      "at": "2026-12-20T08:49:15.418Z"
+    },
+    {
+      "stage": "round-1-model-dispatch-reserved",
+      "at": "2026-12-20T08:49:15.428Z"
+    },
+    {
+      "stage": "turn-1-designer-response-saved",
+      "at": "2026-12-20T08:49:35.463Z"
+    },
+    {
+      "stage": "round-1-review-dispatch-reserved",
+      "at": "2026-12-20T08:49:35.728Z"
+    },
+    {
+      "stage": "turn-1-review-decision-saved",
+      "at": "2026-12-20T08:50:55.568Z"
+    },
+    {
+      "stage": "cannot-kill-candidate",
+      "at": "2026-12-20T08:50:55.574Z"
+    }
+  ],
+  "target": {
+    "file": "src/signals.ts",
+    "location": {
+      "end": {
+        "column": 24,
+        "line": 57
+      },
+      "start": {
+        "column": 14,
+        "line": 57
+      }
+    },
+    "mutatorName": "StringLiteral",
+    "replacement": "\"\""
+  },
+  "testFile": "tests/signals.test.ts",
+  "inputs": {
+    "source": "42c28821fb9f3f6a33f39e7a5e8bd033c8d0a3aaf2f23b41671dfa9da602f46d",
+    "baseline": "6d8db23fb6fbf99534b4e092a64b55ac990bbc134a79e0fc9343ab504cfbd7c7",
+    "test": "55a94b987c2c23e1b3720c94d7e00c3856ee8f737b972d1e559d764a2f09decb"
+  },
+  "rounds": [
+    {
+      "requestStartedAt": "2026-12-20T08:49:15.428Z",
+      "cannotKill": {
+        "kind": "cannot-kill",
+        "file": "src/signals.ts",
+        "line": 57,
+        "reason": "The mutation only empties TEXT_SIGNALS[3].id. No callable export reads TEXT_SIGNALS or exposes signal ids, and the restricted call/construct format cannot directly inspect this non-callable exported array."
+      },
+      "responseSavedAt": "2026-12-20T08:49:35.463Z",
+      "reviewRequestStartedAt": "2026-12-20T08:49:35.728Z",
+      "review": {
+        "decision": "accept",
+        "reason": "Specific to the emptied `blocking` id: no callable export reads it, and the stated call/construct restriction prevents direct inspection of `TEXT_SIGNALS`. This is a format-limited human-review candidate, not proof of equivalence.",
+        "assessment": "gave-up"
+      },
+      "decisionSavedAt": "2026-12-20T08:50:55.568Z"
+    }
+  ],
+  "selectionShift": "D:\\hackathon\\my-night-shift\\runs\\run-ZruoG2",
+  "reviewPath": "accepted-first-try",
+  "acceptedTurn": 1,
+  "assessment": "gave-up",
+  "outcome": "cannot-kill-candidate"
+}

@@ -1,0 +1,36 @@
+{
+  "packageManager": "npm",
+  "testRunner": "vitest",
+  "vitest": {
+    "configFile": "vitest.config.ts"
+  },
+  "mutate": [
+    "src/**/*.ts",
+    "!src/**/__tests__/**",
+    "!src/**/*.[tT]est.ts",
+    "!src/**/*.[sS]pec.ts"
+  ],
+  "tempDirName": ".stryker-tmp",
+  "symlinkNodeModules": false,
+  "coverageAnalysis": "perTest",
+  "incremental": false,
+  "reporters": [
+    "json",
+    "clear-text",
+    "progress"
+  ],
+  "ignorePatterns": [
+    ".env*",
+    "**/.env*"
+  ],
+  "concurrency": 2,
+  "clearTextReporter": {
+    "reportTests": false,
+    "reportMutants": false,
+    "reportScoreTable": true
+  },
+  "jsonReporter": {
+    "fileName": "D:\\hackathon\\my-night-shift\\runs\\run-ZruoG2\\job-15-stryker-X6BcQJ\\mutation.json"
+  },
+  "disableBail": true
+}

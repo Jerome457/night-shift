@@ -1,0 +1,75 @@
+{
+  "version": 3,
+  "updatedAt": "2026-12-20T06:35:51.670Z",
+  "stages": [
+    {
+      "stage": "selected",
+      "at": "2026-12-20T06:35:17.211Z"
+    },
+    {
+      "stage": "round-1-model-dispatch-reserved",
+      "at": "2026-12-20T06:35:17.248Z"
+    },
+    {
+      "stage": "turn-1-designer-response-saved",
+      "at": "2026-12-20T06:35:35.760Z"
+    },
+    {
+      "stage": "round-1-review-dispatch-reserved",
+      "at": "2026-12-20T06:35:35.772Z"
+    },
+    {
+      "stage": "turn-1-review-decision-saved",
+      "at": "2026-12-20T06:35:51.662Z"
+    },
+    {
+      "stage": "cannot-kill-candidate",
+      "at": "2026-12-20T06:35:51.670Z"
+    }
+  ],
+  "target": {
+    "file": "src/triage.ts",
+    "location": {
+      "end": {
+        "column": 6,
+        "line": 48
+      },
+      "start": {
+        "column": 13,
+        "line": 46
+      }
+    },
+    "mutatorName": "BlockStatement",
+    "replacement": "{}"
+  },
+  "testFile": "tests/triage.test.ts",
+  "inputs": {
+    "source": "699e7e50b5d25413dad5e659f1c7222a543ee94a26c18db85e8032683eb78742",
+    "baseline": "6d8db23fb6fbf99534b4e092a64b55ac990bbc134a79e0fc9343ab504cfbd7c7",
+    "test": "2eaf8502667901ff3319d805a57f18575036281e8cde82568c3af3cf06a3b626"
+  },
+  "rounds": [
+    {
+      "requestStartedAt": "2026-12-20T06:35:17.248Z",
+      "cannotKill": {
+        "kind": "cannot-kill",
+        "file": "src/triage.ts",
+        "line": 46,
+        "reason": "When parseIsoDate throws, the empty catch leaves reference unassigned, but the immediately following Date validation throws the same TriageError with the same code and message as the original catch; the allowed exports expose no other observable difference."
+      },
+      "responseSavedAt": "2026-12-20T06:35:35.760Z",
+      "reviewRequestStartedAt": "2026-12-20T06:35:35.772Z",
+      "review": {
+        "decision": "accept",
+        "reason": "Specific and accurate: the empty catch leaves `reference` undefined, so the following validation throws the same TriageError code and message through the allowed exports; no meaningful restricted observation is apparent.",
+        "assessment": "possibly-unkillable"
+      },
+      "decisionSavedAt": "2026-12-20T06:35:51.662Z"
+    }
+  ],
+  "selectionShift": "D:\\hackathon\\my-night-shift\\runs\\run-ZruoG2",
+  "reviewPath": "accepted-first-try",
+  "acceptedTurn": 1,
+  "assessment": "possibly-unkillable",
+  "outcome": "cannot-kill-candidate"
+}

@@ -1,0 +1,116 @@
+{
+  "version": 3,
+  "updatedAt": "2026-12-20T07:51:45.321Z",
+  "stages": [
+    {
+      "stage": "selected",
+      "at": "2026-12-20T07:49:15.986Z"
+    },
+    {
+      "stage": "round-1-model-dispatch-reserved",
+      "at": "2026-12-20T07:49:15.994Z"
+    },
+    {
+      "stage": "turn-1-designer-response-saved",
+      "at": "2026-12-20T07:49:44.815Z"
+    },
+    {
+      "stage": "round-1-review-dispatch-reserved",
+      "at": "2026-12-20T07:49:44.823Z"
+    },
+    {
+      "stage": "turn-1-review-decision-saved",
+      "at": "2026-12-20T07:49:54.401Z"
+    },
+    {
+      "stage": "round-2-model-dispatch-reserved",
+      "at": "2026-12-20T07:49:54.417Z"
+    },
+    {
+      "stage": "turn-2-designer-response-saved",
+      "at": "2026-12-20T07:50:32.001Z"
+    },
+    {
+      "stage": "round-2-review-dispatch-reserved",
+      "at": "2026-12-20T07:50:32.012Z"
+    },
+    {
+      "stage": "turn-2-review-decision-saved",
+      "at": "2026-12-20T07:51:45.315Z"
+    },
+    {
+      "stage": "cannot-kill-candidate",
+      "at": "2026-12-20T07:51:45.321Z"
+    }
+  ],
+  "target": {
+    "file": "src/signals.ts",
+    "location": {
+      "end": {
+        "column": 25,
+        "line": 50
+      },
+      "start": {
+        "column": 14,
+        "line": 50
+      }
+    },
+    "mutatorName": "StringLiteral",
+    "replacement": "\"\""
+  },
+  "testFile": "tests/signals.test.ts",
+  "inputs": {
+    "source": "42c28821fb9f3f6a33f39e7a5e8bd033c8d0a3aaf2f23b41671dfa9da602f46d",
+    "baseline": "6d8db23fb6fbf99534b4e092a64b55ac990bbc134a79e0fc9343ab504cfbd7c7",
+    "test": "55a94b987c2c23e1b3720c94d7e00c3856ee8f737b972d1e559d764a2f09decb"
+  },
+  "rounds": [
+    {
+      "requestStartedAt": "2026-12-20T07:49:15.994Z",
+      "proposal": {
+        "path": "tests/signals.test.ts",
+        "name": "preserves the data-loss signal id",
+        "symbol": "TEXT_SIGNALS",
+        "invoke": "call",
+        "args": [],
+        "assertion": {
+          "kind": "equal",
+          "path": [
+            "1",
+            "id"
+          ],
+          "expected": "data-loss"
+        }
+      },
+      "responseSavedAt": "2026-12-20T07:49:44.815Z",
+      "reviewRequestStartedAt": "2026-12-20T07:49:44.823Z",
+      "review": {
+        "decision": "reject",
+        "reason": "TEXT_SIGNALS is an array, not a function, so `await TEXT_SIGNALS()` throws on the original. Assert `TEXT_SIGNALS[1]?.id` equals `'data-loss'` (or find the signal by its expected position) instead."
+      },
+      "decisionSavedAt": "2026-12-20T07:49:54.401Z"
+    },
+    {
+      "requestStartedAt": "2026-12-20T07:49:54.417Z",
+      "cannotKill": {
+        "kind": "cannot-kill",
+        "file": "src/signals.ts",
+        "line": 50,
+        "reason": "The mutation only changes TEXT_SIGNALS[1].id. No allowed callable symbol reads that id, and the restricted call/construct invocation cannot directly inspect a property of the non-callable TEXT_SIGNALS array."
+      },
+      "responseSavedAt": "2026-12-20T07:50:32.001Z",
+      "reviewRequestStartedAt": "2026-12-20T07:50:32.012Z",
+      "review": {
+        "decision": "accept",
+        "reason": "The explanation pinpoints the data-loss id mutation and notes that no allowed callable observes it; the blocker is the call/construct-only format, making this a human-review candidate, not proof of equivalence.",
+        "assessment": "gave-up"
+      },
+      "decisionSavedAt": "2026-12-20T07:51:45.315Z"
+    }
+  ],
+  "selectionShift": "D:\\hackathon\\my-night-shift\\runs\\run-ZruoG2",
+  "reviewPath": "accepted-after-revision",
+  "acceptedTurn": 2,
+  "assessment": "gave-up",
+  "outcome": "cannot-kill-candidate"
+}

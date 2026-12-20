@@ -1,0 +1,75 @@
+{
+  "version": 3,
+  "updatedAt": "2026-12-20T08:19:56.744Z",
+  "stages": [
+    {
+      "stage": "selected",
+      "at": "2026-12-20T08:19:15.892Z"
+    },
+    {
+      "stage": "round-1-model-dispatch-reserved",
+      "at": "2026-12-20T08:19:15.901Z"
+    },
+    {
+      "stage": "turn-1-designer-response-saved",
+      "at": "2026-12-20T08:19:47.766Z"
+    },
+    {
+      "stage": "round-1-review-dispatch-reserved",
+      "at": "2026-12-20T08:19:47.783Z"
+    },
+    {
+      "stage": "turn-1-review-decision-saved",
+      "at": "2026-12-20T08:19:56.736Z"
+    },
+    {
+      "stage": "cannot-kill-candidate",
+      "at": "2026-12-20T08:19:56.744Z"
+    }
+  ],
+  "target": {
+    "file": "src/signals.ts",
+    "location": {
+      "end": {
+        "column": 21,
+        "line": 56
+      },
+      "start": {
+        "column": 14,
+        "line": 56
+      }
+    },
+    "mutatorName": "StringLiteral",
+    "replacement": "\"\""
+  },
+  "testFile": "tests/signals.test.ts",
+  "inputs": {
+    "source": "42c28821fb9f3f6a33f39e7a5e8bd033c8d0a3aaf2f23b41671dfa9da602f46d",
+    "baseline": "6d8db23fb6fbf99534b4e092a64b55ac990bbc134a79e0fc9343ab504cfbd7c7",
+    "test": "55a94b987c2c23e1b3720c94d7e00c3856ee8f737b972d1e559d764a2f09decb"
+  },
+  "rounds": [
+    {
+      "requestStartedAt": "2026-12-20T08:19:15.901Z",
+      "cannotKill": {
+        "kind": "cannot-kill",
+        "file": "src/signals.ts",
+        "line": 56,
+        "reason": "The mutation only empties the crash signal's id in TEXT_SIGNALS. No callable allowed symbol reads that array, and the call/construct-only test schema cannot directly inspect the exported constant, so a restricted test cannot distinguish this change."
+      },
+      "responseSavedAt": "2026-12-20T08:19:47.766Z",
+      "reviewRequestStartedAt": "2026-12-20T08:19:47.783Z",
+      "review": {
+        "decision": "accept",
+        "reason": "The explanation specifically identifies the emptied crash id and correctly notes that no allowed callable exposes it; call/construct-only tests cannot inspect TEXT_SIGNALS, so this is suitable for human review.",
+        "assessment": "possibly-unkillable"
+      },
+      "decisionSavedAt": "2026-12-20T08:19:56.736Z"
+    }
+  ],
+  "selectionShift": "D:\\hackathon\\my-night-shift\\runs\\run-ZruoG2",
+  "reviewPath": "accepted-first-try",
+  "acceptedTurn": 1,
+  "assessment": "possibly-unkillable",
+  "outcome": "cannot-kill-candidate"
+}

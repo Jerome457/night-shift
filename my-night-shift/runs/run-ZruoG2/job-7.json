@@ -1,0 +1,75 @@
+{
+  "version": 3,
+  "updatedAt": "2026-12-20T08:05:24.963Z",
+  "stages": [
+    {
+      "stage": "selected",
+      "at": "2026-12-20T08:04:15.857Z"
+    },
+    {
+      "stage": "round-1-model-dispatch-reserved",
+      "at": "2026-12-20T08:04:15.866Z"
+    },
+    {
+      "stage": "turn-1-designer-response-saved",
+      "at": "2026-12-20T08:05:03.320Z"
+    },
+    {
+      "stage": "round-1-review-dispatch-reserved",
+      "at": "2026-12-20T08:05:03.334Z"
+    },
+    {
+      "stage": "turn-1-review-decision-saved",
+      "at": "2026-12-20T08:05:24.954Z"
+    },
+    {
+      "stage": "cannot-kill-candidate",
+      "at": "2026-12-20T08:05:24.963Z"
+    }
+  ],
+  "target": {
+    "file": "src/triage.ts",
+    "location": {
+      "end": {
+        "column": 33,
+        "line": 126
+      },
+      "start": {
+        "column": 9,
+        "line": 126
+      }
+    },
+    "mutatorName": "ConditionalExpression",
+    "replacement": "true"
+  },
+  "testFile": "tests/triage.test.ts",
+  "inputs": {
+    "source": "699e7e50b5d25413dad5e659f1c7222a543ee94a26c18db85e8032683eb78742",
+    "baseline": "6d8db23fb6fbf99534b4e092a64b55ac990bbc134a79e0fc9343ab504cfbd7c7",
+    "test": "2eaf8502667901ff3319d805a57f18575036281e8cde82568c3af3cf06a3b626"
+  },
+  "rounds": [
+    {
+      "requestStartedAt": "2026-12-20T08:04:15.866Z",
+      "cannotKill": {
+        "kind": "cannot-kill",
+        "file": "src/triage.ts",
+        "line": 126,
+        "reason": "The guard only skips labels whose rule has no floor. With no prior floor, the mutant assigns undefined back to floor and changes only floorLabel, which a later real floor overwrites; with a prior floor, an undefined floor cannot displace it. No allowed triage call exposes a result or error difference."
+      },
+      "responseSavedAt": "2026-12-20T08:05:03.320Z",
+      "reviewRequestStartedAt": "2026-12-20T08:05:03.334Z",
+      "review": {
+        "decision": "accept",
+        "reason": "The explanation specifically traces both floor states and the unobservable floorLabel change, with no apparent allowed-symbol test exposing a result or error difference; this warrants human review, not an equivalence claim.",
+        "assessment": "possibly-unkillable"
+      },
+      "decisionSavedAt": "2026-12-20T08:05:24.954Z"
+    }
+  ],
+  "selectionShift": "D:\\hackathon\\my-night-shift\\runs\\run-ZruoG2",
+  "reviewPath": "accepted-first-try",
+  "acceptedTurn": 1,
+  "assessment": "possibly-unkillable",
+  "outcome": "cannot-kill-candidate"
+}

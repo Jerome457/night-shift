@@ -1,0 +1,75 @@
+{
+  "version": 3,
+  "updatedAt": "2026-12-20T09:35:01.379Z",
+  "stages": [
+    {
+      "stage": "selected",
+      "at": "2026-12-20T09:34:15.322Z"
+    },
+    {
+      "stage": "round-1-model-dispatch-reserved",
+      "at": "2026-12-20T09:34:15.354Z"
+    },
+    {
+      "stage": "turn-1-designer-response-saved",
+      "at": "2026-12-20T09:34:40.757Z"
+    },
+    {
+      "stage": "round-1-review-dispatch-reserved",
+      "at": "2026-12-20T09:34:40.773Z"
+    },
+    {
+      "stage": "turn-1-review-decision-saved",
+      "at": "2026-12-20T09:35:01.374Z"
+    },
+    {
+      "stage": "cannot-kill-candidate",
+      "at": "2026-12-20T09:35:01.379Z"
+    }
+  ],
+  "target": {
+    "file": "src/triage.ts",
+    "location": {
+      "end": {
+        "column": 26,
+        "line": 165
+      },
+      "start": {
+        "column": 7,
+        "line": 165
+      }
+    },
+    "mutatorName": "ConditionalExpression",
+    "replacement": "true"
+  },
+  "testFile": "tests/triage.test.ts",
+  "inputs": {
+    "source": "699e7e50b5d25413dad5e659f1c7222a543ee94a26c18db85e8032683eb78742",
+    "baseline": "6d8db23fb6fbf99534b4e092a64b55ac990bbc134a79e0fc9343ab504cfbd7c7",
+    "test": "81b5648f915e538ccea52d64f8444cba3e4106628f2100db34d31493f36b1ded"
+  },
+  "rounds": [
+    {
+      "requestStartedAt": "2026-12-20T09:34:15.354Z",
+      "cannotKill": {
+        "kind": "cannot-kill",
+        "file": "src/triage.ts",
+        "line": 165,
+        "reason": "When no floor label exists, the original short-circuits; the mutant evaluates priorityRank(undefined), which returns -1, so the comparison remains false for every valid priority rank. When a floor exists, both versions behave identically, and the allowed entry points cannot create any other state."
+      },
+      "responseSavedAt": "2026-12-20T09:34:40.757Z",
+      "reviewRequestStartedAt": "2026-12-20T09:34:40.773Z",
+      "review": {
+        "decision": "accept",
+        "reason": "The explanation traces both floor states: an absent floor makes the mutated comparison false via rank -1, while a present floor is unchanged. No allowed entry point exposes another state; this warrants human review, not an equivalence proof.",
+        "assessment": "possibly-unkillable"
+      },
+      "decisionSavedAt": "2026-12-20T09:35:01.374Z"
+    }
+  ],
+  "selectionShift": "D:\\hackathon\\my-night-shift\\runs\\run-ZruoG2",
+  "reviewPath": "accepted-first-try",
+  "acceptedTurn": 1,
+  "assessment": "possibly-unkillable",
+  "outcome": "cannot-kill-candidate"
+}

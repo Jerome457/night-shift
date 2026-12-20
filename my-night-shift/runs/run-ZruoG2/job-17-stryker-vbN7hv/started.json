@@ -1,0 +1,14 @@
+{
+  "startedAt": "2026-12-20T10:34:54.781Z",
+  "cwd": "D:\\hackathon\\app",
+  "argv": [
+    "C:\\Program Files\\nodejs\\node.exe",
+    "node_modules/@stryker-mutator/core/bin/stryker.js",
+    "run",
+    "D:\\hackathon\\my-night-shift\\runs\\run-ZruoG2\\job-17-stryker-vbN7hv\\stryker.json",
+    "--mutate",
+    "src/triage.ts:53:45-53:101"
+  ],
+  "configPath": "D:\\hackathon\\my-night-shift\\runs\\run-ZruoG2\\job-17-stryker-vbN7hv\\stryker.json",
+  "reportPath": "D:\\hackathon\\my-night-shift\\runs\\run-ZruoG2\\job-17-stryker-vbN7hv\\mutation.json"
+}

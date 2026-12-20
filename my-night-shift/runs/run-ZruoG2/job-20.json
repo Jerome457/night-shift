@@ -1,0 +1,75 @@
+{
+  "version": 3,
+  "updatedAt": "2026-12-20T11:19:44.149Z",
+  "stages": [
+    {
+      "stage": "selected",
+      "at": "2026-12-20T11:19:15.323Z"
+    },
+    {
+      "stage": "round-1-model-dispatch-reserved",
+      "at": "2026-12-20T11:19:15.330Z"
+    },
+    {
+      "stage": "turn-1-designer-response-saved",
+      "at": "2026-12-20T11:19:37.593Z"
+    },
+    {
+      "stage": "round-1-review-dispatch-reserved",
+      "at": "2026-12-20T11:19:37.607Z"
+    },
+    {
+      "stage": "turn-1-review-decision-saved",
+      "at": "2026-12-20T11:19:44.139Z"
+    },
+    {
+      "stage": "cannot-kill-candidate",
+      "at": "2026-12-20T11:19:44.149Z"
+    }
+  ],
+  "target": {
+    "file": "src/triage.ts",
+    "location": {
+      "end": {
+        "column": 22,
+        "line": 117
+      },
+      "start": {
+        "column": 20,
+        "line": 117
+      }
+    },
+    "mutatorName": "StringLiteral",
+    "replacement": "\"Stryker was here!\""
+  },
+  "testFile": "tests/triage.test.ts",
+  "inputs": {
+    "source": "699e7e50b5d25413dad5e659f1c7222a543ee94a26c18db85e8032683eb78742",
+    "baseline": "6d8db23fb6fbf99534b4e092a64b55ac990bbc134a79e0fc9343ab504cfbd7c7",
+    "test": "a11ca39c903295faaa2d5f16666acb116aeafcc61ec887c141b81a0a3276f775"
+  },
+  "rounds": [
+    {
+      "requestStartedAt": "2026-12-20T11:19:15.330Z",
+      "cannotKill": {
+        "kind": "cannot-kill",
+        "file": "src/triage.ts",
+        "line": 117,
+        "reason": "The mutated value is the initial floorLabel string. It is overwritten whenever floor is set and is read only inside a branch requiring floor to be defined, so the initializer cannot affect any observable result."
+      },
+      "responseSavedAt": "2026-12-20T11:19:37.593Z",
+      "reviewRequestStartedAt": "2026-12-20T11:19:37.607Z",
+      "review": {
+        "decision": "accept",
+        "reason": "Specific to floorLabel: every assignment of floor also overwrites floorLabel, and its only read requires floor to be defined, so the initializer is unobservable; accepted only as a human-review candidate.",
+        "assessment": "possibly-unkillable"
+      },
+      "decisionSavedAt": "2026-12-20T11:19:44.139Z"
+    }
+  ],
+  "selectionShift": "D:\\hackathon\\my-night-shift\\runs\\run-ZruoG2",
+  "reviewPath": "accepted-first-try",
+  "acceptedTurn": 1,
+  "assessment": "possibly-unkillable",
+  "outcome": "cannot-kill-candidate"
+}

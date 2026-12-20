@@ -1,0 +1,148 @@
+{
+  "version": 3,
+  "updatedAt": "2026-12-20T09:21:04.461Z",
+  "stages": [
+    {
+      "stage": "selected",
+      "at": "2026-12-20T09:19:15.704Z"
+    },
+    {
+      "stage": "round-1-model-dispatch-reserved",
+      "at": "2026-12-20T09:19:15.730Z"
+    },
+    {
+      "stage": "turn-1-designer-response-saved",
+      "at": "2026-12-20T09:19:47.639Z"
+    },
+    {
+      "stage": "round-1-review-dispatch-reserved",
+      "at": "2026-12-20T09:19:47.655Z"
+    },
+    {
+      "stage": "turn-1-review-decision-saved",
+      "at": "2026-12-20T09:19:55.232Z"
+    },
+    {
+      "stage": "round-2-model-dispatch-reserved",
+      "at": "2026-12-20T09:19:55.249Z"
+    },
+    {
+      "stage": "turn-2-designer-response-saved",
+      "at": "2026-12-20T09:20:16.858Z"
+    },
+    {
+      "stage": "round-2-review-dispatch-reserved",
+      "at": "2026-12-20T09:20:16.875Z"
+    },
+    {
+      "stage": "turn-2-review-decision-saved",
+      "at": "2026-12-20T09:20:28.724Z"
+    },
+    {
+      "stage": "round-3-model-dispatch-reserved",
+      "at": "2026-12-20T09:20:28.742Z"
+    },
+    {
+      "stage": "turn-3-designer-response-saved",
+      "at": "2026-12-20T09:20:44.674Z"
+    },
+    {
+      "stage": "round-3-review-dispatch-reserved",
+      "at": "2026-12-20T09:20:44.687Z"
+    },
+    {
+      "stage": "turn-3-review-decision-saved",
+      "at": "2026-12-20T09:21:04.453Z"
+    },
+    {
+      "stage": "cannot-kill-candidate",
+      "at": "2026-12-20T09:21:04.461Z"
+    }
+  ],
+  "target": {
+    "file": "src/signals.ts",
+    "location": {
+      "end": {
+        "column": 23,
+        "line": 69
+      },
+      "start": {
+        "column": 14,
+        "line": 69
+      }
+    },
+    "mutatorName": "StringLiteral",
+    "replacement": "\"\""
+  },
+  "testFile": "tests/signals.test.ts",
+  "inputs": {
+    "source": "42c28821fb9f3f6a33f39e7a5e8bd033c8d0a3aaf2f23b41671dfa9da602f46d",
+    "baseline": "6d8db23fb6fbf99534b4e092a64b55ac990bbc134a79e0fc9343ab504cfbd7c7",
+    "test": "55a94b987c2c23e1b3720c94d7e00c3856ee8f737b972d1e559d764a2f09decb"
+  },
+  "rounds": [
+    {
+      "requestStartedAt": "2026-12-20T09:19:15.730Z",
+      "cannotKill": {
+        "kind": "cannot-kill",
+        "file": "src/signals.ts",
+        "line": 69,
+        "reason": "The mutation changes only the 'urgency' signal's id in TEXT_SIGNALS. No callable allowed symbol reads that array, and the invocation-only test format cannot directly inspect the exported array's elements, so a permitted test cannot distinguish the original from the mutant."
+      },
+      "responseSavedAt": "2026-12-20T09:19:47.639Z",
+      "reviewRequestStartedAt": "2026-12-20T09:19:47.655Z",
+      "review": {
+        "decision": "reject",
+        "reason": "TEXT_SIGNALS is allowed and existing tests already inspect its ids. Add an assertion that the signal containing keyword 'urgent' has id 'urgency' (or that ids include 'urgency'); this passes originally and fails when the id becomes ''."
+      },
+      "decisionSavedAt": "2026-12-20T09:19:55.232Z"
+    },
+    {
+      "requestStartedAt": "2026-12-20T09:19:55.249Z",
+      "proposal": {
+        "path": "tests/signals.test.ts",
+        "name": "keeps the urgency text signal id",
+        "symbol": "TEXT_SIGNALS",
+        "invoke": "call",
+        "args": [],
+        "assertion": {
+          "kind": "equal",
+          "path": [
+            "4",
+            "id"
+          ],
+          "expected": "urgency"
+        }
+      },
+      "responseSavedAt": "2026-12-20T09:20:16.858Z",
+      "reviewRequestStartedAt": "2026-12-20T09:20:16.875Z",
+      "review": {
+        "decision": "reject",
+        "reason": "TEXT_SIGNALS is an array, so `await TEXT_SIGNALS()` throws on both original and mutant; read `TEXT_SIGNALS[4]?.id` directly and assert that it equals `\"urgency\"`."
+      },
+      "decisionSavedAt": "2026-12-20T09:20:28.724Z"
+    },
+    {
+      "requestStartedAt": "2026-12-20T09:20:28.742Z",
+      "cannotKill": {
+        "kind": "cannot-kill",
+        "file": "src/signals.ts",
+        "line": 69,
+        "reason": "The mutation changes only TEXT_SIGNALS[4].id. Distinguishing it requires directly reading that array element, but the restricted schema only supports call or construct invocations; no allowed callable export exposes the signal id."
+      },
+      "responseSavedAt": "2026-12-20T09:20:44.674Z",
+      "reviewRequestStartedAt": "2026-12-20T09:20:44.687Z",
+      "review": {
+        "decision": "accept",
+        "reason": "Specific to the urgency id mutation: no allowed callable exposes that id, and the invocation-only schema prevents direct inspection. This is a format limitation, not proof of equivalence.",
+        "assessment": "gave-up"
+      },
+      "decisionSavedAt": "2026-12-20T09:21:04.453Z"
+    }
+  ],
+  "selectionShift": "D:\\hackathon\\my-night-shift\\runs\\run-ZruoG2",
+  "reviewPath": "accepted-after-revision",
+  "acceptedTurn": 3,
+  "assessment": "gave-up",
+  "outcome": "cannot-kill-candidate"
+}

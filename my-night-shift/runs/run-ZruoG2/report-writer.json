@@ -1,0 +1,18 @@
+{
+  "stage": "validated",
+  "at": "2026-12-20T12:34:18.721Z",
+  "requestStartedAt": "2026-12-20T12:34:15.576Z",
+  "commentary": {
+    "notes": [
+      {
+        "factId": "best",
+        "text": "A focused check tied this test to the mutation."
+      },
+      {
+        "factId": "review",
+        "text": "Review the unresolved items before treating them as closed."
+      }
+    ],
+    "signoff": "— Night Crew"
+  }
+}

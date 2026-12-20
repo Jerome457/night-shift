@@ -1,0 +1,75 @@
+{
+  "version": 3,
+  "updatedAt": "2026-12-20T09:50:20.615Z",
+  "stages": [
+    {
+      "stage": "selected",
+      "at": "2026-12-20T09:49:15.563Z"
+    },
+    {
+      "stage": "round-1-model-dispatch-reserved",
+      "at": "2026-12-20T09:49:15.595Z"
+    },
+    {
+      "stage": "turn-1-designer-response-saved",
+      "at": "2026-12-20T09:49:54.457Z"
+    },
+    {
+      "stage": "round-1-review-dispatch-reserved",
+      "at": "2026-12-20T09:49:54.474Z"
+    },
+    {
+      "stage": "turn-1-review-decision-saved",
+      "at": "2026-12-20T09:50:20.608Z"
+    },
+    {
+      "stage": "cannot-kill-candidate",
+      "at": "2026-12-20T09:50:20.615Z"
+    }
+  ],
+  "target": {
+    "file": "src/signals.ts",
+    "location": {
+      "end": {
+        "column": 26,
+        "line": 76
+      },
+      "start": {
+        "column": 14,
+        "line": 76
+      }
+    },
+    "mutatorName": "StringLiteral",
+    "replacement": "\"\""
+  },
+  "testFile": "tests/signals.test.ts",
+  "inputs": {
+    "source": "42c28821fb9f3f6a33f39e7a5e8bd033c8d0a3aaf2f23b41671dfa9da602f46d",
+    "baseline": "6d8db23fb6fbf99534b4e092a64b55ac990bbc134a79e0fc9343ab504cfbd7c7",
+    "test": "55a94b987c2c23e1b3720c94d7e00c3856ee8f737b972d1e559d764a2f09decb"
+  },
+  "rounds": [
+    {
+      "requestStartedAt": "2026-12-20T09:49:15.595Z",
+      "cannotKill": {
+        "kind": "cannot-kill",
+        "file": "src/signals.ts",
+        "line": 76,
+        "reason": "The mutation only replaces the production entry's id in TEXT_SIGNALS with an empty string. No callable allowed symbol exposes signal ids, and the restricted proposal format cannot directly inspect the exported array because it permits only call or construct invocations with JSON arguments."
+      },
+      "responseSavedAt": "2026-12-20T09:49:54.457Z",
+      "reviewRequestStartedAt": "2026-12-20T09:49:54.474Z",
+      "review": {
+        "decision": "accept",
+        "reason": "The explanation pinpoints the production signal’s id and notes that no allowed callable exposes ids; direct array assertions are excluded by the stated format. This is a format-limited review candidate, not proof of equivalence.",
+        "assessment": "gave-up"
+      },
+      "decisionSavedAt": "2026-12-20T09:50:20.608Z"
+    }
+  ],
+  "selectionShift": "D:\\hackathon\\my-night-shift\\runs\\run-ZruoG2",
+  "reviewPath": "accepted-first-try",
+  "acceptedTurn": 1,
+  "assessment": "gave-up",
+  "outcome": "cannot-kill-candidate"
+}

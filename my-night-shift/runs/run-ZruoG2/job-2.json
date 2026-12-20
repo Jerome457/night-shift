@@ -1,0 +1,163 @@
+{
+  "version": 3,
+  "updatedAt": "2026-12-20T06:52:57.868Z",
+  "stages": [
+    {
+      "stage": "selected",
+      "at": "2026-12-20T06:49:15.478Z"
+    },
+    {
+      "stage": "round-1-model-dispatch-reserved",
+      "at": "2026-12-20T06:49:15.486Z"
+    },
+    {
+      "stage": "turn-1-designer-response-saved",
+      "at": "2026-12-20T06:50:01.884Z"
+    },
+    {
+      "stage": "round-1-review-dispatch-reserved",
+      "at": "2026-12-20T06:50:01.895Z"
+    },
+    {
+      "stage": "turn-1-review-decision-saved",
+      "at": "2026-12-20T06:50:05.919Z"
+    },
+    {
+      "stage": "round-2-model-dispatch-reserved",
+      "at": "2026-12-20T06:50:05.933Z"
+    },
+    {
+      "stage": "turn-2-designer-response-saved",
+      "at": "2026-12-20T06:51:33.292Z"
+    },
+    {
+      "stage": "round-2-review-dispatch-reserved",
+      "at": "2026-12-20T06:51:33.304Z"
+    },
+    {
+      "stage": "turn-2-review-decision-saved",
+      "at": "2026-12-20T06:51:43.572Z"
+    },
+    {
+      "stage": "round-3-model-dispatch-reserved",
+      "at": "2026-12-20T06:51:43.585Z"
+    },
+    {
+      "stage": "turn-3-designer-response-saved",
+      "at": "2026-12-20T06:52:07.064Z"
+    },
+    {
+      "stage": "round-3-review-dispatch-reserved",
+      "at": "2026-12-20T06:52:07.075Z"
+    },
+    {
+      "stage": "turn-3-review-decision-saved",
+      "at": "2026-12-20T06:52:57.862Z"
+    },
+    {
+      "stage": "cannot-kill-candidate",
+      "at": "2026-12-20T06:52:57.868Z"
+    }
+  ],
+  "target": {
+    "file": "src/signals.ts",
+    "location": {
+      "end": {
+        "column": 29,
+        "line": 128
+      },
+      "start": {
+        "column": 10,
+        "line": 128
+      }
+    },
+    "mutatorName": "ConditionalExpression",
+    "replacement": "false"
+  },
+  "testFile": "tests/signals.test.ts",
+  "inputs": {
+    "source": "42c28821fb9f3f6a33f39e7a5e8bd033c8d0a3aaf2f23b41671dfa9da602f46d",
+    "baseline": "6d8db23fb6fbf99534b4e092a64b55ac990bbc134a79e0fc9343ab504cfbd7c7",
+    "test": "55a94b987c2c23e1b3720c94d7e00c3856ee8f737b972d1e559d764a2f09decb"
+  },
+  "rounds": [
+    {
+      "requestStartedAt": "2026-12-20T06:49:15.486Z",
+      "proposal": {
+        "path": "tests/signals.test.ts",
+        "name": "omits the floor property for a label that only changes the weight",
+        "symbol": "labelRuleFor",
+        "invoke": "call",
+        "args": [
+          {
+            "value": "bug"
+          }
+        ],
+        "assertion": {
+          "kind": "equal",
+          "path": [],
+          "expected": {
+            "weight": 1
+          }
+        }
+      },
+      "responseSavedAt": "2026-12-20T06:50:01.884Z",
+      "reviewRequestStartedAt": "2026-12-20T06:50:01.895Z",
+      "review": {
+        "decision": "reject",
+        "reason": "The existing 'impact label %s adds 1' case already calls labelRuleFor('bug') and asserts exactly { weight: 1 }, so this duplicates coverage instead of adding a distinct test."
+      },
+      "decisionSavedAt": "2026-12-20T06:50:05.919Z"
+    },
+    {
+      "requestStartedAt": "2026-12-20T06:50:05.933Z",
+      "proposal": {
+        "path": "tests/signals.test.ts",
+        "name": "does not add an undefined floor property to a negative score-only rule",
+        "symbol": "labelRuleFor",
+        "invoke": "call",
+        "args": [
+          {
+            "value": "minor"
+          }
+        ],
+        "assertion": {
+          "kind": "equal",
+          "path": [],
+          "expected": {
+            "weight": -1
+          }
+        }
+      },
+      "responseSavedAt": "2026-12-20T06:51:33.292Z",
+      "reviewRequestStartedAt": "2026-12-20T06:51:33.304Z",
+      "review": {
+        "decision": "reject",
+        "reason": "The test duplicates existing score-only label checks and uses toEqual, which ignores undefined-valued properties, so the mutant’s { weight: -1, floor: undefined } still passes. Use toStrictEqual or explicitly assert that the floor key is absent."
+      },
+      "decisionSavedAt": "2026-12-20T06:51:43.572Z"
+    },
+    {
+      "requestStartedAt": "2026-12-20T06:51:43.585Z",
+      "cannotKill": {
+        "kind": "cannot-kill",
+        "file": "src/signals.ts",
+        "line": 128,
+        "reason": "The mutation only adds an own `floor: undefined` property to score-only label rules; defined-floor rules and all property values are unchanged. JSON-based `equal` uses toEqual semantics, which ignore undefined-valued properties, while accessing `floor` yields undefined in both versions. The restricted schema cannot assert key absence or use toStrictEqual, so this difference is unobservable."
+      },
+      "responseSavedAt": "2026-12-20T06:52:07.064Z",
+      "reviewRequestStartedAt": "2026-12-20T06:52:07.075Z",
+      "review": {
+        "decision": "accept",
+        "reason": "The sole change is an own `floor: undefined` property; strict equality or key-presence checks could detect it, but the explanation specifically establishes that the restricted assertion format cannot express those checks.",
+        "assessment": "gave-up"
+      },
+      "decisionSavedAt": "2026-12-20T06:52:57.862Z"
+    }
+  ],
+  "selectionShift": "D:\\hackathon\\my-night-shift\\runs\\run-ZruoG2",
+  "reviewPath": "accepted-after-revision",
+  "acceptedTurn": 3,
+  "assessment": "gave-up",
+  "outcome": "cannot-kill-candidate"
+}

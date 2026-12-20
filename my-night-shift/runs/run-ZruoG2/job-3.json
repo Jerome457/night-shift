@@ -1,0 +1,128 @@
+{
+  "version": 3,
+  "updatedAt": "2026-12-20T07:04:48.209Z",
+  "stages": [
+    {
+      "stage": "selected",
+      "at": "2026-12-20T07:04:15.339Z"
+    },
+    {
+      "stage": "round-1-model-dispatch-reserved",
+      "at": "2026-12-20T07:04:15.347Z"
+    },
+    {
+      "stage": "turn-1-designer-response-saved",
+      "at": "2026-12-20T07:04:22.340Z"
+    },
+    {
+      "stage": "round-1-review-dispatch-reserved",
+      "at": "2026-12-20T07:04:22.351Z"
+    },
+    {
+      "stage": "turn-1-review-decision-saved",
+      "at": "2026-12-20T07:04:34.636Z"
+    },
+    {
+      "stage": "round-2-model-dispatch-reserved",
+      "at": "2026-12-20T07:04:34.646Z"
+    },
+    {
+      "stage": "turn-2-designer-response-saved",
+      "at": "2026-12-20T07:04:42.049Z"
+    },
+    {
+      "stage": "round-2-review-dispatch-reserved",
+      "at": "2026-12-20T07:04:42.059Z"
+    },
+    {
+      "stage": "turn-2-review-decision-saved",
+      "at": "2026-12-20T07:04:48.203Z"
+    },
+    {
+      "stage": "cannot-kill-candidate",
+      "at": "2026-12-20T07:04:48.209Z"
+    }
+  ],
+  "target": {
+    "file": "src/triage.ts",
+    "location": {
+      "end": {
+        "column": 36,
+        "line": 55
+      },
+      "start": {
+        "column": 7,
+        "line": 55
+      }
+    },
+    "mutatorName": "ConditionalExpression",
+    "replacement": "false"
+  },
+  "testFile": "tests/triage.test.ts",
+  "inputs": {
+    "source": "699e7e50b5d25413dad5e659f1c7222a543ee94a26c18db85e8032683eb78742",
+    "baseline": "6d8db23fb6fbf99534b4e092a64b55ac990bbc134a79e0fc9343ab504cfbd7c7",
+    "test": "2eaf8502667901ff3319d805a57f18575036281e8cde82568c3af3cf06a3b626"
+  },
+  "rounds": [
+    {
+      "requestStartedAt": "2026-12-20T07:04:15.347Z",
+      "proposal": {
+        "path": "tests/triage.test.ts",
+        "name": "rejects a negative staleDays option",
+        "symbol": "triageIssue",
+        "invoke": "call",
+        "args": [
+          {
+            "value": {
+              "title": "Cannot save",
+              "createdAt": "2026-06-15T09:00:00Z"
+            }
+          },
+          {
+            "value": {
+              "now": "2026-06-15T12:00:00Z",
+              "staleDays": -1
+            }
+          }
+        ],
+        "assertion": {
+          "kind": "throws",
+          "path": [
+            "code"
+          ],
+          "expected": "INVALID_OPTIONS"
+        }
+      },
+      "responseSavedAt": "2026-12-20T07:04:22.340Z",
+      "reviewRequestStartedAt": "2026-12-20T07:04:22.351Z",
+      "review": {
+        "decision": "reject",
+        "reason": "The -1 case is already covered, and the mutant still throws via `staleDays < 0` after replacing only the type check with `false`, so this test cannot distinguish it."
+      },
+      "decisionSavedAt": "2026-12-20T07:04:34.636Z"
+    },
+    {
+      "requestStartedAt": "2026-12-20T07:04:34.646Z",
+      "cannotKill": {
+        "kind": "cannot-kill",
+        "file": "src/triage.ts",
+        "line": 55,
+        "reason": "Replacing `typeof staleDays !== 'number'` with `false` is indistinguishable here: `Number.isFinite` returns true only for finite numbers, so every non-number still throws via `!Number.isFinite(staleDays)`, while finite numbers follow the same path in both versions and the negative-value check is unchanged."
+      },
+      "responseSavedAt": "2026-12-20T07:04:42.049Z",
+      "reviewRequestStartedAt": "2026-12-20T07:04:42.059Z",
+      "review": {
+        "decision": "accept",
+        "reason": "Specific and sound: `Number.isFinite` rejects every non-number without coercion, so the removed `typeof` check is redundant and no allowed-symbol test is apparent. This is a human-review candidate, not proof of equivalence.",
+        "assessment": "possibly-unkillable"
+      },
+      "decisionSavedAt": "2026-12-20T07:04:48.203Z"
+    }
+  ],
+  "selectionShift": "D:\\hackathon\\my-night-shift\\runs\\run-ZruoG2",
+  "reviewPath": "accepted-after-revision",
+  "acceptedTurn": 2,
+  "assessment": "possibly-unkillable",
+  "outcome": "cannot-kill-candidate"
+}

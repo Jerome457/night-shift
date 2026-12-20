@@ -1,0 +1,305 @@
+{
+  "version": 3,
+  "updatedAt": "2026-12-20T07:36:46.393Z",
+  "stages": [
+    {
+      "stage": "selected",
+      "at": "2026-12-20T07:34:15.918Z"
+    },
+    {
+      "stage": "round-1-model-dispatch-reserved",
+      "at": "2026-12-20T07:34:15.926Z"
+    },
+    {
+      "stage": "turn-1-designer-response-saved",
+      "at": "2026-12-20T07:34:25.875Z"
+    },
+    {
+      "stage": "round-1-review-dispatch-reserved",
+      "at": "2026-12-20T07:34:25.888Z"
+    },
+    {
+      "stage": "turn-1-review-decision-saved",
+      "at": "2026-12-20T07:34:31.072Z"
+    },
+    {
+      "stage": "round-2-model-dispatch-reserved",
+      "at": "2026-12-20T07:34:31.088Z"
+    },
+    {
+      "stage": "turn-2-designer-response-saved",
+      "at": "2026-12-20T07:35:24.306Z"
+    },
+    {
+      "stage": "round-2-review-dispatch-reserved",
+      "at": "2026-12-20T07:35:24.317Z"
+    },
+    {
+      "stage": "turn-2-review-decision-saved",
+      "at": "2026-12-20T07:35:33.221Z"
+    },
+    {
+      "stage": "round-3-model-dispatch-reserved",
+      "at": "2026-12-20T07:35:33.235Z"
+    },
+    {
+      "stage": "turn-3-designer-response-saved",
+      "at": "2026-12-20T07:35:58.189Z"
+    },
+    {
+      "stage": "round-3-review-dispatch-reserved",
+      "at": "2026-12-20T07:35:58.200Z"
+    },
+    {
+      "stage": "turn-3-review-decision-saved",
+      "at": "2026-12-20T07:36:03.286Z"
+    },
+    {
+      "stage": "round-4-model-dispatch-reserved",
+      "at": "2026-12-20T07:36:03.300Z"
+    },
+    {
+      "stage": "turn-4-designer-response-saved",
+      "at": "2026-12-20T07:36:18.004Z"
+    },
+    {
+      "stage": "round-4-review-dispatch-reserved",
+      "at": "2026-12-20T07:36:18.016Z"
+    },
+    {
+      "stage": "turn-4-review-decision-saved",
+      "at": "2026-12-20T07:36:26.513Z"
+    },
+    {
+      "stage": "round-5-model-dispatch-reserved",
+      "at": "2026-12-20T07:36:26.527Z"
+    },
+    {
+      "stage": "turn-5-designer-response-saved",
+      "at": "2026-12-20T07:36:40.785Z"
+    },
+    {
+      "stage": "round-5-review-dispatch-reserved",
+      "at": "2026-12-20T07:36:40.796Z"
+    },
+    {
+      "stage": "turn-5-review-decision-saved",
+      "at": "2026-12-20T07:36:46.385Z"
+    },
+    {
+      "stage": "turn-limit-reached",
+      "at": "2026-12-20T07:36:46.393Z"
+    }
+  ],
+  "target": {
+    "file": "src/triage.ts",
+    "location": {
+      "end": {
+        "column": 35,
+        "line": 123
+      },
+      "start": {
+        "column": 20,
+        "line": 123
+      }
+    },
+    "mutatorName": "EqualityOperator",
+    "replacement": "rule.weight >= 0"
+  },
+  "testFile": "tests/triage.test.ts",
+  "inputs": {
+    "source": "699e7e50b5d25413dad5e659f1c7222a543ee94a26c18db85e8032683eb78742",
+    "baseline": "6d8db23fb6fbf99534b4e092a64b55ac990bbc134a79e0fc9343ab504cfbd7c7",
+    "test": "2eaf8502667901ff3319d805a57f18575036281e8cde82568c3af3cf06a3b626"
+  },
+  "rounds": [
+    {
+      "requestStartedAt": "2026-12-20T07:34:15.926Z",
+      "proposal": {
+        "path": "tests/triage.test.ts",
+        "name": "omits a scoring reason for a zero-weight priority label",
+        "symbol": "triageIssue",
+        "invoke": "call",
+        "args": [
+          {
+            "value": {
+              "title": "Update the footer year",
+              "createdAt": "2026-06-15T09:00:00Z",
+              "labels": [
+                "p0"
+              ]
+            }
+          },
+          {
+            "value": {
+              "now": "2026-06-15T12:00:00Z"
+            }
+          }
+        ],
+        "assertion": {
+          "kind": "equal",
+          "path": [
+            "reasons"
+          ],
+          "expected": [
+            "No impact signals found (score 0); defaulting to low.",
+            "Priority label \"p0\" sets a floor of critical."
+          ]
+        }
+      },
+      "responseSavedAt": "2026-12-20T07:34:25.875Z",
+      "reviewRequestStartedAt": "2026-12-20T07:34:25.888Z",
+      "review": {
+        "decision": "reject",
+        "reason": "The existing 'priority label floors' it.each case already tests p0 and asserts this exact reasons array, so it already kills rule.weight >= 0; this proposal duplicates coverage."
+      },
+      "decisionSavedAt": "2026-12-20T07:34:31.072Z"
+    },
+    {
+      "requestStartedAt": "2026-12-20T07:34:31.088Z",
+      "proposal": {
+        "path": "tests/triage.test.ts",
+        "name": "reports a negative-weight priority hint as subtracting from the score",
+        "symbol": "triageIssue",
+        "invoke": "call",
+        "args": [
+          {
+            "value": {
+              "title": "Update the footer year",
+              "createdAt": "2026-06-15T09:00:00Z",
+              "labels": [
+                "p3"
+              ]
+            }
+          },
+          {
+            "value": {
+              "now": "2026-06-15T12:00:00Z"
+            }
+          }
+        ],
+        "assertion": {
+          "kind": "equal",
+          "path": [
+            "reasons"
+          ],
+          "expected": [
+            "Label \"p3\" subtracts 1.",
+            "No impact signals found (score -1); defaulting to low."
+          ]
+        }
+      },
+      "responseSavedAt": "2026-12-20T07:35:24.306Z",
+      "reviewRequestStartedAt": "2026-12-20T07:35:24.317Z",
+      "review": {
+        "decision": "reject",
+        "reason": "p3 has weight -1, so both predicates take the same branch and this test passes on the mutant; it also repeats existing p3 coverage. Zero-weight floor labels such as p0 distinguish the mutant and are already covered."
+      },
+      "decisionSavedAt": "2026-12-20T07:35:33.221Z"
+    },
+    {
+      "requestStartedAt": "2026-12-20T07:35:33.235Z",
+      "proposal": {
+        "path": "tests/triage.test.ts",
+        "name": "omits zero-weight label reasons when a floor overrides a scored band",
+        "symbol": "triageIssue",
+        "invoke": "call",
+        "args": [
+          {
+            "value": {
+              "title": "Cannot save",
+              "createdAt": "2026-06-15T09:00:00Z",
+              "labels": [
+                "p0"
+              ]
+            }
+          },
+          {
+            "value": {
+              "now": "2026-06-15T12:00:00Z"
+            }
+          }
+        ],
+        "assertion": {
+          "kind": "equal",
+          "path": [
+            "reasons"
+          ],
+          "expected": [
+            "Blocking failure (\"cannot\" in title) adds 2.",
+            "Score 2 is in the medium band (medium from 2, high from 3, critical from 5).",
+            "Priority label \"p0\" sets a floor of critical."
+          ]
+        }
+      },
+      "responseSavedAt": "2026-12-20T07:35:58.189Z",
+      "reviewRequestStartedAt": "2026-12-20T07:35:58.200Z",
+      "review": {
+        "decision": "reject",
+        "reason": "The existing priority-label floor tests already assert exact reasons for zero-weight labels such as p0, so they already kill `rule.weight >= 0`; this proposal duplicates that coverage. No additional test is needed for this mutant."
+      },
+      "decisionSavedAt": "2026-12-20T07:36:03.286Z"
+    },
+    {
+      "requestStartedAt": "2026-12-20T07:36:03.300Z",
+      "cannotKill": {
+        "kind": "cannot-kill",
+        "file": "src/triage.ts",
+        "line": 123,
+        "reason": "No additional test is needed: existing exact-reason assertions for zero-weight floor labels such as p0 already distinguish the mutant, which adds `Label \"p0\" subtracts 0.` where the original omits that reason."
+      },
+      "responseSavedAt": "2026-12-20T07:36:18.004Z",
+      "reviewRequestStartedAt": "2026-12-20T07:36:18.016Z",
+      "review": {
+        "decision": "reject",
+        "reason": "This is not cannot-kill: the existing zero-weight floor-label test asserts exact `reasons` for `p0`, while the mutant inserts `Label \"p0\" subtracts 0.`. Report the mutant as already killed; no additional test is needed."
+      },
+      "decisionSavedAt": "2026-12-20T07:36:26.513Z"
+    },
+    {
+      "requestStartedAt": "2026-12-20T07:36:26.527Z",
+      "proposal": {
+        "path": "tests/triage.test.ts",
+        "name": "omits reasons for zero-weight priority labels",
+        "symbol": "triageIssue",
+        "invoke": "call",
+        "args": [
+          {
+            "value": {
+              "title": "Update the footer year",
+              "createdAt": "2026-06-15T09:00:00Z",
+              "labels": [
+                "p0"
+              ]
+            }
+          },
+          {
+            "value": {
+              "now": "2026-06-15T12:00:00Z"
+            }
+          }
+        ],
+        "assertion": {
+          "kind": "equal",
+          "path": [
+            "reasons"
+          ],
+          "expected": [
+            "No impact signals found (score 0); defaulting to low.",
+            "Priority label \"p0\" sets a floor of critical."
+          ]
+        }
+      },
+      "responseSavedAt": "2026-12-20T07:36:40.785Z",
+      "reviewRequestStartedAt": "2026-12-20T07:36:40.796Z",
+      "review": {
+        "decision": "reject",
+        "reason": "The existing 'priority label floors' p0 case already uses the same quiet issue and asserts these exact reasons, so it already kills `rule.weight >= 0`; this proposal duplicates coverage."
+      },
+      "decisionSavedAt": "2026-12-20T07:36:46.385Z"
+    }
+  ],
+  "selectionShift": "D:\\hackathon\\my-night-shift\\runs\\run-ZruoG2",
+  "reviewPath": "turn-limit-reached",
+  "outcome": "turn-limit-reached"
+}

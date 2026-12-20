@@ -1,0 +1,293 @@
+{
+  "version": 3,
+  "updatedAt": "2026-12-20T10:20:19.902Z",
+  "stages": [
+    {
+      "stage": "selected",
+      "at": "2026-12-20T10:19:15.783Z"
+    },
+    {
+      "stage": "round-1-model-dispatch-reserved",
+      "at": "2026-12-20T10:19:15.791Z"
+    },
+    {
+      "stage": "turn-1-designer-response-saved",
+      "at": "2026-12-20T10:19:59.906Z"
+    },
+    {
+      "stage": "round-1-review-dispatch-reserved",
+      "at": "2026-12-20T10:19:59.920Z"
+    },
+    {
+      "stage": "turn-1-review-decision-saved",
+      "at": "2026-12-20T10:20:11.756Z"
+    },
+    {
+      "stage": "accepted-first-try",
+      "at": "2026-12-20T10:20:11.763Z"
+    },
+    {
+      "stage": "test-edit-reserved",
+      "at": "2026-12-20T10:20:11.768Z"
+    },
+    {
+      "stage": "test-applied",
+      "at": "2026-12-20T10:20:11.774Z"
+    },
+    {
+      "stage": "vitest-reserved",
+      "at": "2026-12-20T10:20:11.777Z"
+    },
+    {
+      "stage": "vitest-completed",
+      "at": "2026-12-20T10:20:14.212Z"
+    },
+    {
+      "stage": "focused-stryker-reserved",
+      "at": "2026-12-20T10:20:14.215Z"
+    },
+    {
+      "stage": "focused-stryker-completed",
+      "at": "2026-12-20T10:20:19.898Z"
+    },
+    {
+      "stage": "kill-confirmed",
+      "at": "2026-12-20T10:20:19.902Z"
+    }
+  ],
+  "target": {
+    "file": "src/signals.ts",
+    "location": {
+      "end": {
+        "column": 22,
+        "line": 109
+      },
+      "start": {
+        "column": 3,
+        "line": 109
+      }
+    },
+    "mutatorName": "StringLiteral",
+    "replacement": "\"\""
+  },
+  "testFile": "tests/signals.test.ts",
+  "inputs": {
+    "source": "42c28821fb9f3f6a33f39e7a5e8bd033c8d0a3aaf2f23b41671dfa9da602f46d",
+    "baseline": "6d8db23fb6fbf99534b4e092a64b55ac990bbc134a79e0fc9343ab504cfbd7c7",
+    "test": "55a94b987c2c23e1b3720c94d7e00c3856ee8f737b972d1e559d764a2f09decb"
+  },
+  "rounds": [
+    {
+      "requestStartedAt": "2026-12-20T10:19:15.791Z",
+      "proposal": {
+        "path": "tests/signals.test.ts",
+        "name": "recognizes security-incident as a security label",
+        "symbol": "findSecuritySignal",
+        "invoke": "call",
+        "args": [
+          {
+            "value": {
+              "title": "Login bug",
+              "description": "",
+              "labels": [
+                "security-incident"
+              ],
+              "createdAt": "2026-06-01T00:00:00Z",
+              "ageDays": 0
+            }
+          }
+        ],
+        "assertion": {
+          "kind": "equal",
+          "path": [],
+          "expected": {
+            "keyword": "security-incident",
+            "source": "label"
+          }
+        }
+      },
+      "responseSavedAt": "2026-12-20T10:19:59.906Z",
+      "reviewRequestStartedAt": "2026-12-20T10:19:59.920Z",
+      "review": {
+        "decision": "accept",
+        "reason": "The test passes on the original via the security-incident label; replacing that entry with '' makes findSecuritySignal return null. Existing tests do not cover this label."
+      },
+      "decisionSavedAt": "2026-12-20T10:20:11.756Z"
+    }
+  ],
+  "selectionShift": "D:\\hackathon\\my-night-shift\\runs\\run-ZruoG2",
+  "reviewPath": "accepted-first-try",
+  "acceptedTurn": 1,
+  "edit": {
+    "original": "import { describe, expect, it } from 'vitest';\nimport {\n  findKeyword,\n  findSecuritySignal,\n  findWorkaround,\n  keywordPattern,\n  LABEL_RULES,\n  labelRuleFor,\n  SECURITY_KEYWORDS,\n  SECURITY_LABELS,\n  TEXT_SIGNALS,\n  WORKAROUND_KEYWORDS,\n} from '../src/signals.js';\nimport type { NormalizedIssue } from '../src/types.js';\n\nfunction issue(title: string, description = '', labels: string[] = []): NormalizedIssue {\n  return {\n    title,\n    description,\n    labels,\n    createdAt: new Date('2026-06-01T00:00:00Z'),\n    ageDays: 0,\n  };\n}\n\ndescribe('keywordPattern', () => {\n  const down = keywordPattern(['down']);\n\n  it.each(['The API is DOWN', 'is down.', 'Down for maintenance', '(down)', 'is down, again'])(\n    'matches whole words case-insensitively in %s',\n    (text) => {\n      expect(down.test(text)).toBe(true);\n    },\n  );\n\n  it.each(['download', 'downtown', 'countdown', 'undone', 'downstairs', 'markdown'])(\n    'does not match %s, where the word is only part of another',\n    (text) => {\n      expect(down.test(text)).toBe(false);\n    },\n  );\n\n  it('lets a keyword that is a prefix of another still match the longer one', () => {\n    const pattern = keywordPattern(['crash', 'crashes', 'crashing']);\n    expect(pattern.exec('it crashes')?.[0]).toBe('crashes');\n    expect(pattern.exec('it is crashing')?.[0]).toBe('crashing');\n    expect(pattern.exec('a crash')?.[0]).toBe('crash');\n    expect(pattern.exec('crashed')).toBeNull();\n  });\n\n  it('matches a phrase across any run of whitespace', () => {\n    const pattern = keywordPattern(['data loss']);\n    expect(pattern.exec('DATA   LOSS')?.[0]).toBe('DATA   LOSS');\n    expect(pattern.exec('data\\nloss')?.[0]).toBe('data\\nloss');\n    expect(pattern.exec('data-loss')).toBeNull();\n    expect(pattern.exec('data  lossy')).toBeNull();\n  });\n\n  it('treats regex metacharacters and apostrophes as literal text', () => {\n    expect(keywordPattern([\"can't\"]).test(\"I can't log in\")).toBe(true);\n    expect(keywordPattern(['a.c']).test('abc')).toBe(false);\n    expect(keywordPattern(['a.c']).test('a.c')).toBe(true);\n    expect(keywordPattern(['c++']).test('c++')).toBe(true);\n  });\n\n  it('does not carry state between calls', () => {\n    expect(down.test('down')).toBe(true);\n    expect(down.test('down')).toBe(true);\n  });\n});\n\ndescribe('findKeyword', () => {\n  const down = keywordPattern(['down']);\n\n  it('prefers the title and reports the matched text', () => {\n    expect(findKeyword(issue('API is down', 'There is a full outage'), down)).toEqual({\n      keyword: 'down',\n      where: 'title',\n    });\n  });\n\n  it('falls back to the description', () => {\n    expect(findKeyword(issue('API problems', 'The API is DOWN'), down)).toEqual({\n      keyword: 'down',\n      where: 'description',\n    });\n  });\n\n  it('returns null when neither field matches', () => {\n    expect(findKeyword(issue('API problems', 'It is slow'), down)).toBeNull();\n    expect(findKeyword(issue('', ''), down)).toBeNull();\n  });\n\n  it('lower-cases the match and collapses its whitespace', () => {\n    const hit = findKeyword(issue('DATA\\n  LOSS reported'), keywordPattern(['data loss']));\n    expect(hit).toEqual({ keyword: 'data loss', where: 'title' });\n  });\n\n  it('does not look at labels', () => {\n    expect(findKeyword(issue('Slow response', '', ['outage']), down)).toBeNull();\n  });\n});\n\ndescribe('TEXT_SIGNALS', () => {\n  it('has unique ids and unique keywords across signals', () => {\n    const ids = TEXT_SIGNALS.map((signal) => signal.id);\n    const keywords = TEXT_SIGNALS.flatMap((signal) => signal.keywords);\n    expect(new Set(ids).size).toBe(ids.length);\n    expect(new Set(keywords).size).toBe(keywords.length);\n  });\n\n  it('gives every signal a positive weight and a compiled pattern', () => {\n    for (const signal of TEXT_SIGNALS) {\n      expect(signal.weight).toBeGreaterThan(0);\n      expect(signal.summary).not.toBe('');\n      expect(signal.pattern).toBeInstanceOf(RegExp);\n      for (const keyword of signal.keywords) {\n        expect(signal.pattern.test(keyword.toUpperCase())).toBe(true);\n      }\n    }\n  });\n});\n\ndescribe('LABEL_RULES', () => {\n  it.each([\n    ['p0', 'critical'],\n    ['sev0', 'critical'],\n    ['blocker', 'critical'],\n    ['critical', 'critical'],\n    ['p1', 'high'],\n    ['sev1', 'high'],\n    ['high', 'high'],\n    ['p2', 'medium'],\n    ['sev2', 'medium'],\n    ['medium', 'medium'],\n  ])('priority label %s sets a %s floor and adds nothing to the score', (label, floor) => {\n    expect(labelRuleFor(label)).toEqual({ weight: 0, floor });\n  });\n\n  it.each(['regression', 'bug', 'production', 'customer', 'outage'])(\n    'impact label %s adds 1',\n    (label) => {\n      expect(labelRuleFor(label)).toEqual({ weight: 1 });\n    },\n  );\n\n  it.each([\n    'minor',\n    'cosmetic',\n    'typo',\n    'nit',\n    'low',\n    'p3',\n    'sev3',\n    'p4',\n    'question',\n    'support',\n    'docs',\n    'documentation',\n    'duplicate',\n    'wontfix',\n  ])('low-priority label %s subtracts 1', (label) => {\n    expect(labelRuleFor(label)).toEqual({ weight: -1 });\n  });\n\n  it.each(['enhancement', 'needs-triage', 'Bug', 'BUG', '', 'p5', 'blockers'])(\n    'does not know the label %j',\n    (label) => {\n      expect(labelRuleFor(label)).toBeUndefined();\n    },\n  );\n\n  it('leaves security labels out of the ordinary rules', () => {\n    for (const label of SECURITY_LABELS) {\n      expect(LABEL_RULES.has(label)).toBe(false);\n    }\n  });\n});\n\ndescribe('findSecuritySignal', () => {\n  it('prefers a security label over security wording', () => {\n    expect(findSecuritySignal(issue('XSS in comments', '', ['security', 'bug']))).toEqual({\n      keyword: 'security',\n      source: 'label',\n    });\n    expect(findSecuritySignal(issue('Login bug', '', ['vulnerability']))).toEqual({\n      keyword: 'vulnerability',\n      source: 'label',\n    });\n  });\n\n  it('finds wording in the title, then the description', () => {\n    expect(findSecuritySignal(issue('XSS in comments'))).toEqual({\n      keyword: 'xss',\n      source: 'title',\n    });\n    expect(findSecuritySignal(issue('Login bug', 'Possible SQL injection in the login form'))).toEqual(\n      { keyword: 'sql injection', source: 'description' },\n    );\n  });\n\n  it('recognises a CVE identifier', () => {\n    expect(findSecuritySignal(issue('Upgrade parser for CVE-2026-1234'))?.keyword).toBe('cve');\n  });\n\n  it.each([\n    'Invalid credentials are rejected',\n    'Memory leak in the worker',\n    'The merge force push fails',\n    'Customers cannot log in',\n    'Remote control is unavailable',\n  ])('does not flag %s', (title) => {\n    expect(findSecuritySignal(issue(title))).toBeNull();\n  });\n\n  it('covers the documented keyword list', () => {\n    for (const keyword of SECURITY_KEYWORDS) {\n      expect(findSecuritySignal(issue(`Report: ${keyword} found`))?.keyword).toBe(keyword);\n    }\n  });\n});\n\ndescribe('findWorkaround', () => {\n  it.each(WORKAROUND_KEYWORDS)('finds \"%s\"', (keyword) => {\n    const hit = findWorkaround(issue('Export fails', `A ${keyword.toUpperCase()} is available.`));\n    expect(hit).toEqual({ keyword, where: 'description' });\n  });\n\n  it('prefers the title', () => {\n    expect(findWorkaround(issue('Workaround for the crash', 'A workaround is to restart.'))).toEqual({\n      keyword: 'workaround',\n      where: 'title',\n    });\n  });\n\n  it('returns null when no workaround is mentioned', () => {\n    expect(findWorkaround(issue('Export fails', 'Nothing helps.'))).toBeNull();\n  });\n\n  it.each([\n    'There is no workaround.',\n    'No known workaround exists.',\n    'We are without a workaround.',\n    \"We don't have a workaround yet.\",\n    \"I can't find a workaround.\",\n    'Cannot work around this either.',\n    'It is not possible to find a mitigation.',\n  ])('ignores a negated workaround: %s', (description) => {\n    expect(findWorkaround(issue('Export fails', description))).toBeNull();\n  });\n\n  it('ignores a negation in the title', () => {\n    expect(findWorkaround(issue('No workaround for the export'))).toBeNull();\n  });\n\n  it('still finds a workaround in the other field when one mention is negated', () => {\n    expect(findWorkaround(issue('No workaround', 'Workaround: export as CSV.'))).toEqual({\n      keyword: 'workaround',\n      where: 'description',\n    });\n    expect(findWorkaround(issue('Workaround: export as CSV.', 'There is no other workaround.'))).toEqual({\n      keyword: 'workaround',\n      where: 'title',\n    });\n  });\n\n  it('looks only at the words before the match, not after', () => {\n    expect(findWorkaround(issue('This workaround is not pretty.'))).toEqual({\n      keyword: 'workaround',\n      where: 'title',\n    });\n  });\n\n  it('does not let a negation in an earlier sentence reach the match', () => {\n    expect(findWorkaround(issue('Export fails', 'The button does not respond. A workaround is to use CSV.'))).toEqual(\n      { keyword: 'workaround', where: 'description' },\n    );\n  });\n\n  it.each([40, 41, 80])('stops looking back after 40 characters (negation %i characters before)', (gap) => {\n    const text = `no${' '.repeat(gap)}workaround`;\n    const hit = findWorkaround(issue(text));\n    if (gap <= 40) {\n      expect(hit).toBeNull();\n    } else {\n      expect(hit).toEqual({ keyword: 'workaround', where: 'title' });\n    }\n  });\n});\n",
+    "beforeHash": "55a94b987c2c23e1b3720c94d7e00c3856ee8f737b972d1e559d764a2f09decb",
+    "afterHash": "335d2e15c14b34d93507abb904cbefca3eeb801778f4c65223c361f0e334bab5",
+    "pending": false
+  },
+  "vitest": {
+    "argv": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "node_modules/vitest/vitest.mjs",
+      "run",
+      "tests/signals.test.ts"
+    ],
+    "exitCode": 0,
+    "signal": null,
+    "exitEvent": {
+      "at": "2026-12-20T10:20:14.212Z",
+      "code": 0,
+      "signal": null
+    },
+    "closeEvent": {
+      "at": "2026-12-20T10:20:14.212Z",
+      "code": 0,
+      "signal": null
+    },
+    "drainExpired": false,
+    "stdout": "",
+    "stderr": "",
+    "strykerDone": false
+  },
+  "mutation": {
+    "scan": {
+      "startedAt": "2026-12-20T10:20:14.218Z",
+      "cwd": "D:\\hackathon\\app",
+      "argv": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/@stryker-mutator/core/bin/stryker.js",
+        "run",
+        "D:\\hackathon\\my-night-shift\\runs\\run-ZruoG2\\job-16-stryker-qX3idf\\stryker.json",
+        "--mutate",
+        "src/signals.ts:109:2-109:21"
+      ],
+      "configPath": "D:\\hackathon\\my-night-shift\\runs\\run-ZruoG2\\job-16-stryker-qX3idf\\stryker.json",
+      "reportPath": "D:\\hackathon\\my-night-shift\\runs\\run-ZruoG2\\job-16-stryker-qX3idf\\mutation.json",
+      "finishedAt": "2026-12-20T10:20:19.892Z",
+      "process": {
+        "argv": [
+          "C:\\Program Files\\nodejs\\node.exe",
+          "node_modules/@stryker-mutator/core/bin/stryker.js",
+          "run",
+          "D:\\hackathon\\my-night-shift\\runs\\run-ZruoG2\\job-16-stryker-qX3idf\\stryker.json",
+          "--mutate",
+          "src/signals.ts:109:2-109:21"
+        ],
+        "exitCode": 0,
+        "signal": null,
+        "exitEvent": {
+          "at": "2026-12-20T10:20:19.883Z",
+          "code": 0,
+          "signal": null
+        },
+        "closeEvent": {
+          "at": "2026-12-20T10:20:19.888Z",
+          "code": 0,
+          "signal": null
+        },
+        "drainExpired": false,
+        "strykerDone": true
+      },
+      "execution": "exit-confirmed",
+      "processLog": "D:\\hackathon\\my-night-shift\\runs\\run-ZruoG2\\job-16-stryker-qX3idf\\process-output.json",
+      "output": {
+        "entries": [
+          {
+            "event": "output",
+            "at": "2026-12-20T10:20:15.635Z",
+            "stream": "stdout",
+            "text": "\u001b[32m15:50:15 (1696) INFO ProjectReader\u001b[39m Found 1 of 57 file(s) to be mutated.\n"
+          },
+          {
+            "event": "output",
+            "at": "2026-12-20T10:20:15.810Z",
+            "stream": "stdout",
+            "text": "\u001b[32m15:50:15 (1696) INFO Instrumenter\u001b[39m Instrumented 1 source file(s) with 1 mutant(s)\n"
+          },
+          {
+            "event": "output",
+            "at": "2026-12-20T10:20:16.018Z",
+            "stream": "stdout",
+            "text": "\u001b[32m15:50:16 (1696) INFO ConcurrencyTokenProvider\u001b[39m Creating 2 test runner process(es).\n"
+          },
+          {
+            "event": "output",
+            "at": "2026-12-20T10:20:17.100Z",
+            "stream": "stdout",
+            "text": "\u001b[32m15:50:17 (1696) INFO BroadcastReporter\u001b[39m Detected that current console does not support the \"progress\" reporter, downgrading to \"progress-append-only\" reporter\n"
+          },
+          {
+            "event": "output",
+            "at": "2026-12-20T10:20:18.815Z",
+            "stream": "stdout",
+            "text": "\u001b[32m15:50:18 (1696) INFO DryRunExecutor\u001b[39m Starting initial test run (vitest test runner with \"perTest\" coverage analysis). This may take a while.\n"
+          },
+          {
+            "event": "output",
+            "at": "2026-12-20T10:20:19.319Z",
+            "stream": "stdout",
+            "text": "\u001b[32m15:50:19 (1696) INFO DryRunExecutor\u001b[39m Initial test run succeeded. Ran 257 tests in 0 seconds (net 50.41299999999592 ms, overhead 426.5870000000041 ms).\n"
+          },
+          {
+            "event": "output",
+            "at": "2026-12-20T10:20:19.328Z",
+            "stream": "stdout",
+            "text": "\u001b[33m15:50:19 (1696) WARN MutantTestPlanner\u001b[39m Detected 1 static mutants (100% of total) that are estimated to take 100% of the time running the tests!\n  You might want to enable \"ignoreStatic\" to ignore these static mutants for your next run. \n  For more information about static mutants visit: https://stryker-mutator.io/docs/mutation-testing-elements/static-mutants\n  (disable \"warnings.slow\" to ignore this warning)\n"
+          },
+          {
+            "event": "output",
+            "at": "2026-12-20T10:20:19.722Z",
+            "stream": "stdout",
+            "text": "\r\n"
+          },
+          {
+            "event": "output",
+            "at": "2026-12-20T10:20:19.724Z",
+            "stream": "stdout",
+            "text": "------------|------------------|----------|-----------|------------|----------|----------|\r\n            | % Mutation score |          |           |            |          |          |\r\nFile        |  total | covered | # killed | # timeout | # survived | # no cov | # errors |\r\n------------|--------|---------|----------|-----------|------------|----------|----------|\r\nAll files   | 100.00 |  100.00 |        1 |         0 |          0 |        0 |        0 |\r\n signals.ts | 100.00 |  100.00 |        1 |         0 |          0 |        0 |        0 |\r\n------------|--------|---------|----------|-----------|------------|----------|----------|\r\n"
+          },
+          {
+            "event": "output",
+            "at": "2026-12-20T10:20:19.724Z",
+            "stream": "stdout",
+            "text": "\u001b[32m15:50:19 (1696) INFO JsonReporter\u001b[39m Your report can be found at: file:///D:/hackathon/my-night-shift/runs/run-ZruoG2/job-16-stryker-qX3idf/mutation.json\n"
+          },
+          {
+            "event": "output",
+            "at": "2026-12-20T10:20:19.724Z",
+            "stream": "stdout",
+            "text": "\u001b[32m15:50:19 (1696) INFO MutationTestExecutor\u001b[39m Done in 4 seconds.\n"
+          },
+          {
+            "event": "exit",
+            "at": "2026-12-20T10:20:19.883Z",
+            "code": 0,
+            "signal": null
+          },
+          {
+            "event": "close",
+            "at": "2026-12-20T10:20:19.888Z",
+            "code": 0,
+            "signal": null
+          }
+        ],
+        "truncated": false
+      },
+      "reportSha256": "43a35300670d31f0fdd22f268616d1e438f6a682a89f9baf53f01a2436cb498c",
+      "counts": {
+        "Killed": 1,
+        "Survived": 0,
+        "NoCoverage": 0,
+        "Timeout": 0,
+        "CompileError": 0,
+        "RuntimeError": 0,
+        "Ignored": 0
+      }
+    },
+    "status": "Killed",
+    "observed": "Killed",
+    "testIds": [
+      "254"
+    ]
+  },
+  "outcome": "kill-confirmed"
+}
