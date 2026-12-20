@@ -129,3 +129,15 @@ To review an exclusion, read its checkpoint and associated mutation and verifica
 ### Morning report
 
 A full production shift holds one request slot for a separate report-writing agent when the budget is nonzero. Counts and verdicts come from code; the agent can select short, checked annotations anchored to facts, not supply numerical claims or links. The report call is counted, uses its own checkpoint, and does not change the recorded shift end or continuity. An unavailable or invalid response yields a labelled code-generated report. No end score is shown without a verified fresh full scan. `npm.cmd start -- --render-morning-report run-eJVxwG` produces a new historical Markdown report without a model call; it refuses to overwrite the derived file. `--check-shift-policies` and `--check-morning-report` exercise the no-model fixtures.
+
+### Discord delivery
+
+Put the channel's HTTPS `discord.com` webhook URL in `DISCORD_WEBHOOK_URL` in the ignored `.env` (see `.env.example`) or in the process environment. Review the saved Markdown before sending. From this directory, run:
+
+```powershell
+npm.cmd start -- --send-morning-report run-eJVxwG --report morning-report.v4.md
+```
+
+When the webhook is configured, a verified six-hour `--shift` sends `morning-report.md` once after saving the reports. Rehearsals, bounded jobs, resumed or incomplete shifts, and historical renders do not send automatically. The run-level reservation blocks another automatic attempt, even if delivery was unconfirmed.
+
+Each manual command sends once, even when a prior reservation or receipt exists. It saves a fresh reservation and any confirmed message ID in a `discord-manual-*` subdirectory without replacing earlier history. If a send is unconfirmed, check the channel before running the command again: a duplicate is possible. Both paths suppress mentions and send a code-derived summary with the Markdown attachment (up to 1 MiB). Delivery does not change shift validity, reports, or the event log. `npm.cmd start -- --check-discord-delivery` exercises a fake transport only.
