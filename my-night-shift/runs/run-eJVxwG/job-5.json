@@ -1,0 +1,72 @@
+{
+  "version": 3,
+  "updatedAt": "2026-12-19T16:40:12.394Z",
+  "stages": [
+    {
+      "stage": "selected",
+      "at": "2026-12-19T16:39:45.407Z"
+    },
+    {
+      "stage": "round-1-model-dispatch-reserved",
+      "at": "2026-12-19T16:39:45.414Z"
+    },
+    {
+      "stage": "turn-1-designer-response-saved",
+      "at": "2026-12-19T16:40:02.019Z"
+    },
+    {
+      "stage": "round-1-review-dispatch-reserved",
+      "at": "2026-12-19T16:40:02.034Z"
+    },
+    {
+      "stage": "turn-1-review-decision-saved",
+      "at": "2026-12-19T16:40:12.386Z"
+    },
+    {
+      "stage": "cannot-kill-candidate",
+      "at": "2026-12-19T16:40:12.394Z"
+    }
+  ],
+  "target": {
+    "file": "src/dates.ts",
+    "location": {
+      "end": {
+        "column": 15,
+        "line": 47
+      },
+      "start": {
+        "column": 12,
+        "line": 47
+      }
+    },
+    "mutatorName": "StringLiteral",
+    "replacement": "\"\""
+  },
+  "testFile": "tests/dates.test.ts",
+  "inputs": {
+    "source": "fe6f37016c8ec74e868eb0a668b39421489c2e377199ea1274e273cace3f75ad",
+    "baseline": "b195de6f4f936909e789601a5169e79827a0bb21b24cbd728dedafeb3835f2d8",
+    "test": "4a6fded1864236d51adcd20c19ee8b01d5cf111735848d39475a65adb40a4547"
+  },
+  "rounds": [
+    {
+      "requestStartedAt": "2026-12-19T16:39:45.414Z",
+      "cannotKill": {
+        "kind": "cannot-kill",
+        "file": "src/dates.ts",
+        "line": 47,
+        "reason": "The mutated literal is the default for `sign`. That default is reached only for bare dates and `Z` date-times, where `zone === 'Z'` forces `offsetMs` to 0; numeric offsets always capture an explicit `+` or `-`, so the default is unused. No call through the allowed exports can distinguish `+` from `\"\"`."
+      },
+      "responseSavedAt": "2026-12-19T16:40:02.019Z",
+      "reviewRequestStartedAt": "2026-12-19T16:40:02.034Z",
+      "review": {
+        "decision": "accept",
+        "reason": "Valid cannot-kill candidate for human review: `sign` defaults only without a numeric offset, where `zone === 'Z'` forces `offsetMs` to 0. Numeric offsets always capture `+` or `-`, so no allowed-export call can observe the replacement with `\"\"`."
+      },
+      "decisionSavedAt": "2026-12-19T16:40:12.386Z"
+    }
+  ],
+  "reviewPath": "accepted-first-try",
+  "acceptedTurn": 1,
+  "outcome": "cannot-kill-candidate"
+}

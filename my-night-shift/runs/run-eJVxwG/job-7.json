@@ -1,0 +1,72 @@
+{
+  "version": 3,
+  "updatedAt": "2026-12-19T17:40:06.577Z",
+  "stages": [
+    {
+      "stage": "selected",
+      "at": "2026-12-19T17:39:45.769Z"
+    },
+    {
+      "stage": "round-1-model-dispatch-reserved",
+      "at": "2026-12-19T17:39:45.777Z"
+    },
+    {
+      "stage": "turn-1-designer-response-saved",
+      "at": "2026-12-19T17:40:00.337Z"
+    },
+    {
+      "stage": "round-1-review-dispatch-reserved",
+      "at": "2026-12-19T17:40:00.350Z"
+    },
+    {
+      "stage": "turn-1-review-decision-saved",
+      "at": "2026-12-19T17:40:06.569Z"
+    },
+    {
+      "stage": "cannot-kill-candidate",
+      "at": "2026-12-19T17:40:06.577Z"
+    }
+  ],
+  "target": {
+    "file": "src/dates.ts",
+    "location": {
+      "end": {
+        "column": 28,
+        "line": 49
+      },
+      "start": {
+        "column": 24,
+        "line": 49
+      }
+    },
+    "mutatorName": "StringLiteral",
+    "replacement": "\"\""
+  },
+  "testFile": "tests/dates.test.ts",
+  "inputs": {
+    "source": "fe6f37016c8ec74e868eb0a668b39421489c2e377199ea1274e273cace3f75ad",
+    "baseline": "b195de6f4f936909e789601a5169e79827a0bb21b24cbd728dedafeb3835f2d8",
+    "test": "4a6fded1864236d51adcd20c19ee8b01d5cf111735848d39475a65adb40a4547"
+  },
+  "rounds": [
+    {
+      "requestStartedAt": "2026-12-19T17:39:45.777Z",
+      "cannotKill": {
+        "kind": "cannot-kill",
+        "file": "src/dates.ts",
+        "line": 49,
+        "reason": "The mutated literal is the default offset-minute text, used only when the regex captures no explicit offset minutes. Converting either the original text or the empty replacement to a number yields zero, leaving validation and the computed offset unchanged. Explicit offsets always capture two digits, so they bypass this default. No observable parsing result or error differs."
+      },
+      "responseSavedAt": "2026-12-19T17:40:00.337Z",
+      "reviewRequestStartedAt": "2026-12-19T17:40:00.350Z",
+      "review": {
+        "decision": "accept",
+        "reason": "Accept as a candidate for human review, not proof of equivalence: the default applies only when offset minutes are absent, and Number('00') and Number('') both yield 0. Explicit offsets capture digits and bypass it, leaving no apparent distinguishing test."
+      },
+      "decisionSavedAt": "2026-12-19T17:40:06.569Z"
+    }
+  ],
+  "reviewPath": "accepted-first-try",
+  "acceptedTurn": 1,
+  "outcome": "cannot-kill-candidate"
+}

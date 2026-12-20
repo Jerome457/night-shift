@@ -1,0 +1,122 @@
+{
+  "version": 3,
+  "updatedAt": "2026-12-19T20:11:05.398Z",
+  "stages": [
+    {
+      "stage": "selected",
+      "at": "2026-12-19T20:09:45.802Z"
+    },
+    {
+      "stage": "round-1-model-dispatch-reserved",
+      "at": "2026-12-19T20:09:45.808Z"
+    },
+    {
+      "stage": "turn-1-designer-response-saved",
+      "at": "2026-12-19T20:10:08.844Z"
+    },
+    {
+      "stage": "round-1-review-dispatch-reserved",
+      "at": "2026-12-19T20:10:08.858Z"
+    },
+    {
+      "stage": "turn-1-review-decision-saved",
+      "at": "2026-12-19T20:10:17.872Z"
+    },
+    {
+      "stage": "round-2-model-dispatch-reserved",
+      "at": "2026-12-19T20:10:17.889Z"
+    },
+    {
+      "stage": "turn-2-designer-response-saved",
+      "at": "2026-12-19T20:10:50.745Z"
+    },
+    {
+      "stage": "round-2-review-dispatch-reserved",
+      "at": "2026-12-19T20:10:50.759Z"
+    },
+    {
+      "stage": "turn-2-review-decision-saved",
+      "at": "2026-12-19T20:11:05.389Z"
+    },
+    {
+      "stage": "cannot-kill-candidate",
+      "at": "2026-12-19T20:11:05.398Z"
+    }
+  ],
+  "target": {
+    "file": "src/normalize.ts",
+    "location": {
+      "end": {
+        "column": 100,
+        "line": 44
+      },
+      "start": {
+        "column": 43,
+        "line": 44
+      }
+    },
+    "mutatorName": "StringLiteral",
+    "replacement": "\"\""
+  },
+  "testFile": "tests/normalize.test.ts",
+  "inputs": {
+    "source": "12bc04857e8c3a945524afea2cdcb1ba4b0e86876d89fb44ad48e9fc818436d9",
+    "baseline": "b195de6f4f936909e789601a5169e79827a0bb21b24cbd728dedafeb3835f2d8",
+    "test": "89369b068d6cefe15d6e0d0391ec58cf77286f16cba7c3bdff9ad37841b10a9d"
+  },
+  "rounds": [
+    {
+      "requestStartedAt": "2026-12-19T20:09:45.808Z",
+      "proposal": {
+        "path": "tests/normalize.test.ts",
+        "name": "rejects a non-string createdAt with the ISO date message",
+        "symbol": "normalizeIssue",
+        "invoke": "call",
+        "args": [
+          {
+            "value": {
+              "title": "Update the footer year",
+              "createdAt": 42
+            }
+          },
+          {
+            "date": "2026-06-15T12:00:00Z"
+          }
+        ],
+        "assertion": {
+          "kind": "throws",
+          "path": [
+            "message"
+          ],
+          "expected": "createdAt must be an ISO-8601 date or date-time string."
+        }
+      },
+      "responseSavedAt": "2026-12-19T20:10:08.844Z",
+      "reviewRequestStartedAt": "2026-12-19T20:10:08.858Z",
+      "review": {
+        "decision": "reject",
+        "reason": "The existing array-createdAt test already exercises this same throw and asserts the exact message, killing the empty-string mutant. The number-createdAt case duplicates that coverage; do not append it."
+      },
+      "decisionSavedAt": "2026-12-19T20:10:17.872Z"
+    },
+    {
+      "requestStartedAt": "2026-12-19T20:10:17.889Z",
+      "cannotKill": {
+        "kind": "cannot-kill",
+        "file": "src/normalize.ts",
+        "line": 44,
+        "reason": "The mutant only empties the INVALID_DATE message for a non-string createdAt. The existing night-crew test already supplies an array createdAt and asserts the exact original message, so it kills this mutant. Any additional allowed test would duplicate that message check; asserting the error code or other fields would not distinguish the mutant."
+      },
+      "responseSavedAt": "2026-12-19T20:10:50.745Z",
+      "reviewRequestStartedAt": "2026-12-19T20:10:50.759Z",
+      "review": {
+        "decision": "accept",
+        "reason": "Specific and accurate: the night-crew array-createdAt test reaches this branch and asserts the exact original message, so the empty-string mutant fails it. Another allowed test would duplicate coverage; this is a human-review candidate, not an equivalence claim."
+      },
+      "decisionSavedAt": "2026-12-19T20:11:05.389Z"
+    }
+  ],
+  "reviewPath": "accepted-after-revision",
+  "acceptedTurn": 2,
+  "outcome": "cannot-kill-candidate"
+}

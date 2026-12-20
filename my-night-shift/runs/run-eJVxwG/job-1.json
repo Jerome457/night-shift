@@ -1,0 +1,72 @@
+{
+  "version": 3,
+  "updatedAt": "2026-12-19T14:40:59.946Z",
+  "stages": [
+    {
+      "stage": "selected",
+      "at": "2026-12-19T14:40:35.173Z"
+    },
+    {
+      "stage": "round-1-model-dispatch-reserved",
+      "at": "2026-12-19T14:40:35.208Z"
+    },
+    {
+      "stage": "turn-1-designer-response-saved",
+      "at": "2026-12-19T14:40:47.166Z"
+    },
+    {
+      "stage": "round-1-review-dispatch-reserved",
+      "at": "2026-12-19T14:40:47.175Z"
+    },
+    {
+      "stage": "turn-1-review-decision-saved",
+      "at": "2026-12-19T14:40:59.938Z"
+    },
+    {
+      "stage": "cannot-kill-candidate",
+      "at": "2026-12-19T14:40:59.946Z"
+    }
+  ],
+  "target": {
+    "file": "src/dates.ts",
+    "location": {
+      "end": {
+        "column": 20,
+        "line": 42
+      },
+      "start": {
+        "column": 16,
+        "line": 42
+      }
+    },
+    "mutatorName": "StringLiteral",
+    "replacement": "\"\""
+  },
+  "testFile": "tests/dates.test.ts",
+  "inputs": {
+    "source": "fe6f37016c8ec74e868eb0a668b39421489c2e377199ea1274e273cace3f75ad",
+    "baseline": "b195de6f4f936909e789601a5169e79827a0bb21b24cbd728dedafeb3835f2d8",
+    "test": "4a6fded1864236d51adcd20c19ee8b01d5cf111735848d39475a65adb40a4547"
+  },
+  "rounds": [
+    {
+      "requestStartedAt": "2026-12-19T14:40:35.208Z",
+      "cannotKill": {
+        "kind": "cannot-kill",
+        "file": "src/dates.ts",
+        "line": 42,
+        "reason": "The mutated literal is the default for `hourText`, used only for bare dates because the regex always captures two hour digits for date-times. The original `Number('00')` and mutant `Number('')` both evaluate to 0, and `hourText` is not otherwise observed, so parsing produces the same Date or error for every input."
+      },
+      "responseSavedAt": "2026-12-19T14:40:47.166Z",
+      "reviewRequestStartedAt": "2026-12-19T14:40:47.175Z",
+      "review": {
+        "decision": "accept",
+        "reason": "Source-specific and sound: only bare dates use this default; date-times capture two digits. Both `Number('00')` and `Number('')` yield 0, and `hourText` is otherwise unobserved. No restricted test appears distinguishing, so this is suitable for human review, not proof of equivalence."
+      },
+      "decisionSavedAt": "2026-12-19T14:40:59.938Z"
+    }
+  ],
+  "reviewPath": "accepted-first-try",
+  "acceptedTurn": 1,
+  "outcome": "cannot-kill-candidate"
+}

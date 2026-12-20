@@ -1,0 +1,1647 @@
+{
+  "mode": "production",
+  "runId": "17943831-6eb4-4021-a96f-f23af68ac16c",
+  "pid": 13044,
+  "logPath": "D:\\hackathon\\my-night-shift\\runs\\run-eJVxwG\\events.jsonl",
+  "startedAt": "2026-12-19T14:39:44.830Z",
+  "endedAt": "2026-12-19T20:39:45.695Z",
+  "elapsedMs": 21600858.471300002,
+  "validSixHourShift": true,
+  "baseline": {
+    "startedAt": "2026-12-19T14:39:44.836Z",
+    "cwd": "D:\\hackathon\\app",
+    "argv": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "node_modules/@stryker-mutator/core/bin/stryker.js",
+      "run",
+      "D:\\hackathon\\my-night-shift\\runs\\run-eJVxwG\\baseline\\stryker.json"
+    ],
+    "configPath": "D:\\hackathon\\my-night-shift\\runs\\run-eJVxwG\\baseline\\stryker.json",
+    "reportPath": "D:\\hackathon\\my-night-shift\\runs\\run-eJVxwG\\baseline\\mutation.json",
+    "inputSha256": "43a09e31203af936e3c4a6b3bcb08c29438cf9528df817b32c7a422a97966a2b",
+    "finishedAt": "2026-12-19T14:40:35.131Z",
+    "process": {
+      "argv": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/@stryker-mutator/core/bin/stryker.js",
+        "run",
+        "D:\\hackathon\\my-night-shift\\runs\\run-eJVxwG\\baseline\\stryker.json"
+      ],
+      "exitCode": 0,
+      "signal": null,
+      "exitEvent": {
+        "at": "2026-12-19T14:40:35.120Z",
+        "code": 0,
+        "signal": null
+      },
+      "closeEvent": {
+        "at": "2026-12-19T14:40:35.123Z",
+        "code": 0,
+        "signal": null
+      },
+      "drainExpired": false,
+      "strykerDone": true
+    },
+    "execution": "exit-confirmed",
+    "processLog": "D:\\hackathon\\my-night-shift\\runs\\run-eJVxwG\\baseline\\process-output.json",
+    "output": {
+      "entries": [
+        {
+          "event": "output",
+          "at": "2026-12-19T14:39:46.436Z",
+          "stream": "stdout",
+          "text": "\u001b[33m20:09:46 (9816) WARN ProjectReader\u001b[39m Glob pattern \"!src/**/__tests__/**\" did not exclude any files.\n"
+        },
+        {
+          "event": "output",
+          "at": "2026-12-19T14:39:46.437Z",
+          "stream": "stdout",
+          "text": "\u001b[33m20:09:46 (9816) WARN ProjectReader\u001b[39m Glob pattern \"!src/**/*.[tT]est.ts\" did not exclude any files.\n"
+        },
+        {
+          "event": "output",
+          "at": "2026-12-19T14:39:46.439Z",
+          "stream": "stdout",
+          "text": "\u001b[33m20:09:46 (9816) WARN ProjectReader\u001b[39m Glob pattern \"!src/**/*.[sS]pec.ts\" did not exclude any files.\n"
+        },
+        {
+          "event": "output",
+          "at": "2026-12-19T14:39:46.440Z",
+          "stream": "stdout",
+          "text": "\u001b[32m20:09:46 (9816) INFO ProjectReader\u001b[39m Found 9 of 57 file(s) to be mutated.\n"
+        },
+        {
+          "event": "output",
+          "at": "2026-12-19T14:39:46.798Z",
+          "stream": "stdout",
+          "text": "\u001b[32m20:09:46 (9816) INFO Instrumenter\u001b[39m Instrumented 9 source file(s) with 837 mutant(s)\n"
+        },
+        {
+          "event": "output",
+          "at": "2026-12-19T14:39:47.048Z",
+          "stream": "stdout",
+          "text": "\u001b[32m20:09:47 (9816) INFO ConcurrencyTokenProvider\u001b[39m Creating 2 test runner process(es).\n"
+        },
+        {
+          "event": "output",
+          "at": "2026-12-19T14:39:48.089Z",
+          "stream": "stdout",
+          "text": "\u001b[32m20:09:48 (9816) INFO BroadcastReporter\u001b[39m Detected that current console does not support the \"progress\" reporter, downgrading to \"progress-append-only\" reporter\n"
+        },
+        {
+          "event": "output",
+          "at": "2026-12-19T14:39:49.880Z",
+          "stream": "stdout",
+          "text": "\u001b[32m20:09:49 (9816) INFO DryRunExecutor\u001b[39m Starting initial test run (vitest test runner with \"perTest\" coverage analysis). This may take a while.\n"
+        },
+        {
+          "event": "output",
+          "at": "2026-12-19T14:39:50.620Z",
+          "stream": "stdout",
+          "text": "\u001b[32m20:09:50 (9816) INFO DryRunExecutor\u001b[39m Initial test run succeeded. Ran 380 tests in 0 seconds (net 68.2549999999967 ms, overhead 651.7450000000033 ms).\n"
+        },
+        {
+          "event": "output",
+          "at": "2026-12-19T14:39:50.633Z",
+          "stream": "stdout",
+          "text": "\u001b[33m20:09:50 (9816) WARN MutantTestPlanner\u001b[39m Detected 206 static mutants (25% of total) that are estimated to take 57% of the time running the tests!\n  You might want to enable \"ignoreStatic\" to ignore these static mutants for your next run. \n  For more information about static mutants visit: https://stryker-mutator.io/docs/mutation-testing-elements/static-mutants\n  (disable \"warnings.slow\" to ignore this warning)\n"
+        },
+        {
+          "event": "output",
+          "at": "2026-12-19T14:40:00.636Z",
+          "stream": "stdout",
+          "text": "Mutation testing 4% (elapsed: <1m, remaining: ~3m) 198/837 tested (9 survived, 1 timed out)\r\n"
+        },
+        {
+          "event": "output",
+          "at": "2026-12-19T14:40:10.646Z",
+          "stream": "stdout",
+          "text": "Mutation testing 18% (elapsed: <1m, remaining: ~1m) 324/837 tested (20 survived, 1 timed out)\r\n"
+        },
+        {
+          "event": "output",
+          "at": "2026-12-19T14:40:20.657Z",
+          "stream": "stdout",
+          "text": "Mutation testing 36% (elapsed: <1m, remaining: <1m) 525/837 tested (31 survived, 1 timed out)\r\n"
+        },
+        {
+          "event": "output",
+          "at": "2026-12-19T14:40:30.662Z",
+          "stream": "stdout",
+          "text": "Mutation testing 73% (elapsed: <1m, remaining: <1m) 739/837 tested (45 survived, 1 timed out)\r\n"
+        },
+        {
+          "event": "output",
+          "at": "2026-12-19T14:40:34.964Z",
+          "stream": "stdout",
+          "text": "\r\n"
+        },
+        {
+          "event": "output",
+          "at": "2026-12-19T14:40:34.966Z",
+          "stream": "stdout",
+          "text": "------------------|------------------|----------|-----------|------------|----------|----------|\r\n                  | % Mutation score |          |           |            |          |          |\r\nFile              |  total | covered | # killed | # timeout | # survived | # no cov | # errors |\r\n------------------|--------|---------|----------|-----------|------------|----------|----------|\r\nAll files         |  93.67 |   94.34 |      783 |         1 |         47 |        6 |        0 |\r\n bin              |   0.00 |    0.00 |        0 |         0 |          0 |        6 |        0 |\r\n  issue-triage.ts |   0.00 |    0.00 |        0 |         0 |          0 |        6 |        0 |\r\n cli.ts           |  95.20 |   95.20 |      217 |         1 |         11 |        0 |        0 |\r\n dates.ts         |  92.56 |   92.56 |      112 |         0 |          9 |        0 |        0 |\r\n errors.ts        |  50.00 |   50.00 |        1 |         0 |          1 |        0 |        0 |\r\n normalize.ts     |  93.68 |   93.68 |       89 |         0 |          6 |        0 |        0 |\r\n signals.ts       |  95.91 |   95.91 |      211 |         0 |          9 |        0 |        0 |\r\n triage.ts        |  93.25 |   93.25 |      152 |         0 |         11 |        0 |        0 |\r\n types.ts         | 100.00 |  100.00 |        1 |         0 |          0 |        0 |        0 |\r\n------------------|--------|---------|----------|-----------|------------|----------|----------|\r\n"
+        },
+        {
+          "event": "output",
+          "at": "2026-12-19T14:40:34.968Z",
+          "stream": "stdout",
+          "text": "\u001b[32m20:10:34 (9816) INFO JsonReporter\u001b[39m Your report can be found at: file:///D:/hackathon/my-night-shift/runs/run-eJVxwG/baseline/mutation.json\n"
+        },
+        {
+          "event": "output",
+          "at": "2026-12-19T14:40:34.968Z",
+          "stream": "stdout",
+          "text": "\u001b[32m20:10:34 (9816) INFO MutationTestExecutor\u001b[39m Done in 48 seconds.\n"
+        },
+        {
+          "event": "exit",
+          "at": "2026-12-19T14:40:35.120Z",
+          "code": 0,
+          "signal": null
+        },
+        {
+          "event": "close",
+          "at": "2026-12-19T14:40:35.123Z",
+          "code": 0,
+          "signal": null
+        }
+      ],
+      "truncated": false
+    },
+    "reportSha256": "b195de6f4f936909e789601a5169e79827a0bb21b24cbd728dedafeb3835f2d8",
+    "counts": {
+      "Killed": 783,
+      "Survived": 47,
+      "NoCoverage": 6,
+      "Timeout": 1,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "Ignored": 0
+    }
+  },
+  "heartbeatCount": 357,
+  "modelBudget": {
+    "limit": 70,
+    "allocated": 28,
+    "reserved": 28,
+    "dispatched": 28
+  },
+  "earlierVerified": [
+    {
+      "checkpoint": "D:\\hackathon\\my-night-shift\\.omega\\test-gap-job.json",
+      "target": {
+        "file": "src/normalize.ts",
+        "location": {
+          "end": {
+            "column": 89,
+            "line": 24
+          },
+          "start": {
+            "column": 52,
+            "line": 24
+          }
+        },
+        "mutatorName": "StringLiteral",
+        "replacement": "\"\""
+      },
+      "report": "D:\\hackathon\\my-night-shift\\.omega\\test-gap-stryker-3AgYvY\\mutation.json",
+      "evidence": "legacy-stryker-proven-kill"
+    },
+    {
+      "checkpoint": "D:\\hackathon\\my-night-shift\\.omega\\test-gap-job-2.json",
+      "target": {
+        "file": "src/normalize.ts",
+        "location": {
+          "end": {
+            "column": 100,
+            "line": 32
+          },
+          "start": {
+            "column": 47,
+            "line": 32
+          }
+        },
+        "mutatorName": "StringLiteral",
+        "replacement": "\"\""
+      },
+      "report": "D:\\hackathon\\my-night-shift\\.omega\\test-gap-stryker-HAvHB2\\mutation.json",
+      "evidence": "legacy-stryker-proven-kill"
+    },
+    {
+      "checkpoint": "D:\\hackathon\\my-night-shift\\.omega\\test-gap-job-3-review-v2-recovery.json",
+      "target": {
+        "file": "src/normalize.ts",
+        "location": {
+          "end": {
+            "column": 102,
+            "line": 36
+          },
+          "start": {
+            "column": 49,
+            "line": 36
+          }
+        },
+        "mutatorName": "StringLiteral",
+        "replacement": "\"\""
+      },
+      "report": "D:\\hackathon\\my-night-shift\\.omega\\test-gap-stryker-drk4Zr\\mutation.json",
+      "evidence": "legacy-stryker-proven-kill"
+    }
+  ],
+  "historicalReviewerAttempts": [
+    {
+      "checkpoint": "D:\\hackathon\\my-night-shift\\.omega\\test-gap-job-3.json",
+      "target": {
+        "file": "src/normalize.ts",
+        "location": {
+          "end": {
+            "column": 102,
+            "line": 36
+          },
+          "start": {
+            "column": 49,
+            "line": 36
+          }
+        },
+        "mutatorName": "StringLiteral",
+        "replacement": "\"\""
+      },
+      "role": "reviewer",
+      "outcome": "stopped-without-decision",
+      "dispatchReservedAt": "2026-12-17T08:15:49.533Z",
+      "stoppedAt": "2026-12-17T08:17:19.542Z"
+    },
+    {
+      "checkpoint": "D:\\hackathon\\my-night-shift\\.omega\\test-gap-job-3-recovery.json",
+      "target": {
+        "file": "src/normalize.ts",
+        "location": {
+          "end": {
+            "column": 102,
+            "line": 36
+          },
+          "start": {
+            "column": 49,
+            "line": 36
+          }
+        },
+        "mutatorName": "StringLiteral",
+        "replacement": "\"\""
+      },
+      "role": "reviewer",
+      "outcome": "stopped-without-decision",
+      "dispatchReservedAt": "2026-12-17T08:21:51.027Z",
+      "stoppedAt": "2026-12-17T08:22:36.734Z"
+    }
+  ],
+  "jobs": [
+    {
+      "slot": 1,
+      "checkpoint": "D:\\hackathon\\my-night-shift\\runs\\run-eJVxwG\\job-1.json",
+      "target": {
+        "file": "src/dates.ts",
+        "location": {
+          "end": {
+            "column": 20,
+            "line": 42
+          },
+          "start": {
+            "column": 16,
+            "line": 42
+          }
+        },
+        "mutatorName": "StringLiteral",
+        "replacement": "\"\""
+      },
+      "outcome": "cannot-kill-candidate",
+      "reviewPath": "accepted-first-try",
+      "acceptedTurn": 1,
+      "reviewDecisions": [
+        "accept"
+      ],
+      "vitestExit": null,
+      "mutantStatus": "unverified"
+    },
+    {
+      "slot": 2,
+      "checkpoint": "D:\\hackathon\\my-night-shift\\runs\\run-eJVxwG\\job-2.json",
+      "target": {
+        "file": "src/dates.ts",
+        "location": {
+          "end": {
+            "column": 22,
+            "line": 43
+          },
+          "start": {
+            "column": 18,
+            "line": 43
+          }
+        },
+        "mutatorName": "StringLiteral",
+        "replacement": "\"\""
+      },
+      "outcome": "cannot-kill-candidate",
+      "reviewPath": "accepted-first-try",
+      "acceptedTurn": 1,
+      "reviewDecisions": [
+        "accept"
+      ],
+      "vitestExit": null,
+      "mutantStatus": "unverified"
+    },
+    {
+      "slot": 3,
+      "checkpoint": "D:\\hackathon\\my-night-shift\\runs\\run-eJVxwG\\job-3.json",
+      "target": {
+        "file": "src/dates.ts",
+        "location": {
+          "end": {
+            "column": 22,
+            "line": 44
+          },
+          "start": {
+            "column": 18,
+            "line": 44
+          }
+        },
+        "mutatorName": "StringLiteral",
+        "replacement": "\"\""
+      },
+      "outcome": "cannot-kill-candidate",
+      "reviewPath": "accepted-first-try",
+      "acceptedTurn": 1,
+      "reviewDecisions": [
+        "accept"
+      ],
+      "vitestExit": null,
+      "mutantStatus": "unverified"
+    },
+    {
+      "slot": 4,
+      "checkpoint": "D:\\hackathon\\my-night-shift\\runs\\run-eJVxwG\\job-4.json",
+      "target": {
+        "file": "src/dates.ts",
+        "location": {
+          "end": {
+            "column": 15,
+            "line": 46
+          },
+          "start": {
+            "column": 12,
+            "line": 46
+          }
+        },
+        "mutatorName": "StringLiteral",
+        "replacement": "\"\""
+      },
+      "outcome": "cannot-kill-candidate",
+      "reviewPath": "accepted-first-try",
+      "acceptedTurn": 1,
+      "reviewDecisions": [
+        "accept"
+      ],
+      "vitestExit": null,
+      "mutantStatus": "unverified"
+    },
+    {
+      "slot": 5,
+      "checkpoint": "D:\\hackathon\\my-night-shift\\runs\\run-eJVxwG\\job-5.json",
+      "target": {
+        "file": "src/dates.ts",
+        "location": {
+          "end": {
+            "column": 15,
+            "line": 47
+          },
+          "start": {
+            "column": 12,
+            "line": 47
+          }
+        },
+        "mutatorName": "StringLiteral",
+        "replacement": "\"\""
+      },
+      "outcome": "cannot-kill-candidate",
+      "reviewPath": "accepted-first-try",
+      "acceptedTurn": 1,
+      "reviewDecisions": [
+        "accept"
+      ],
+      "vitestExit": null,
+      "mutantStatus": "unverified"
+    },
+    {
+      "slot": 6,
+      "checkpoint": "D:\\hackathon\\my-night-shift\\runs\\run-eJVxwG\\job-6.json",
+      "target": {
+        "file": "src/dates.ts",
+        "location": {
+          "end": {
+            "column": 26,
+            "line": 48
+          },
+          "start": {
+            "column": 22,
+            "line": 48
+          }
+        },
+        "mutatorName": "StringLiteral",
+        "replacement": "\"\""
+      },
+      "outcome": "cannot-kill-candidate",
+      "reviewPath": "accepted-first-try",
+      "acceptedTurn": 1,
+      "reviewDecisions": [
+        "accept"
+      ],
+      "vitestExit": null,
+      "mutantStatus": "unverified"
+    },
+    {
+      "slot": 7,
+      "checkpoint": "D:\\hackathon\\my-night-shift\\runs\\run-eJVxwG\\job-7.json",
+      "target": {
+        "file": "src/dates.ts",
+        "location": {
+          "end": {
+            "column": 28,
+            "line": 49
+          },
+          "start": {
+            "column": 24,
+            "line": 49
+          }
+        },
+        "mutatorName": "StringLiteral",
+        "replacement": "\"\""
+      },
+      "outcome": "cannot-kill-candidate",
+      "reviewPath": "accepted-first-try",
+      "acceptedTurn": 1,
+      "reviewDecisions": [
+        "accept"
+      ],
+      "vitestExit": null,
+      "mutantStatus": "unverified"
+    },
+    {
+      "slot": 8,
+      "checkpoint": "D:\\hackathon\\my-night-shift\\runs\\run-eJVxwG\\job-8.json",
+      "target": {
+        "file": "src/dates.ts",
+        "location": {
+          "end": {
+            "column": 32,
+            "line": 80
+          },
+          "start": {
+            "column": 20,
+            "line": 80
+          }
+        },
+        "mutatorName": "ConditionalExpression",
+        "replacement": "false"
+      },
+      "outcome": "cannot-kill-candidate",
+      "reviewPath": "accepted-first-try",
+      "acceptedTurn": 1,
+      "reviewDecisions": [
+        "accept"
+      ],
+      "vitestExit": null,
+      "mutantStatus": "unverified"
+    },
+    {
+      "slot": 9,
+      "checkpoint": "D:\\hackathon\\my-night-shift\\runs\\run-eJVxwG\\job-9.json",
+      "target": {
+        "file": "src/dates.ts",
+        "location": {
+          "end": {
+            "column": 32,
+            "line": 80
+          },
+          "start": {
+            "column": 29,
+            "line": 80
+          }
+        },
+        "mutatorName": "StringLiteral",
+        "replacement": "\"\""
+      },
+      "outcome": "cannot-kill-candidate",
+      "reviewPath": "accepted-first-try",
+      "acceptedTurn": 1,
+      "reviewDecisions": [
+        "accept"
+      ],
+      "vitestExit": null,
+      "mutantStatus": "unverified"
+    },
+    {
+      "slot": 10,
+      "checkpoint": "D:\\hackathon\\my-night-shift\\runs\\run-eJVxwG\\job-10.json",
+      "target": {
+        "file": "src/errors.ts",
+        "location": {
+          "end": {
+            "column": 30,
+            "line": 16
+          },
+          "start": {
+            "column": 17,
+            "line": 16
+          }
+        },
+        "mutatorName": "StringLiteral",
+        "replacement": "\"\""
+      },
+      "outcome": "kill-confirmed",
+      "reviewPath": "accepted-first-try",
+      "acceptedTurn": 1,
+      "reviewDecisions": [
+        "accept"
+      ],
+      "vitestExit": 0,
+      "mutantStatus": "Killed",
+      "focusedStryker": {
+        "scan": {
+          "startedAt": "2026-12-19T19:10:03.779Z",
+          "cwd": "D:\\hackathon\\app",
+          "argv": [
+            "C:\\Program Files\\nodejs\\node.exe",
+            "node_modules/@stryker-mutator/core/bin/stryker.js",
+            "run",
+            "D:\\hackathon\\my-night-shift\\runs\\run-eJVxwG\\job-10-stryker-CvFNbD\\stryker.json",
+            "--mutate",
+            "src/errors.ts:16:16-16:29"
+          ],
+          "configPath": "D:\\hackathon\\my-night-shift\\runs\\run-eJVxwG\\job-10-stryker-CvFNbD\\stryker.json",
+          "reportPath": "D:\\hackathon\\my-night-shift\\runs\\run-eJVxwG\\job-10-stryker-CvFNbD\\mutation.json",
+          "finishedAt": "2026-12-19T19:10:08.850Z",
+          "process": {
+            "argv": [
+              "C:\\Program Files\\nodejs\\node.exe",
+              "node_modules/@stryker-mutator/core/bin/stryker.js",
+              "run",
+              "D:\\hackathon\\my-night-shift\\runs\\run-eJVxwG\\job-10-stryker-CvFNbD\\stryker.json",
+              "--mutate",
+              "src/errors.ts:16:16-16:29"
+            ],
+            "exitCode": 0,
+            "signal": null,
+            "exitEvent": {
+              "at": "2026-12-19T19:10:08.845Z",
+              "code": 0,
+              "signal": null
+            },
+            "closeEvent": {
+              "at": "2026-12-19T19:10:08.848Z",
+              "code": 0,
+              "signal": null
+            },
+            "drainExpired": false,
+            "strykerDone": true
+          },
+          "execution": "exit-confirmed",
+          "processLog": "D:\\hackathon\\my-night-shift\\runs\\run-eJVxwG\\job-10-stryker-CvFNbD\\process-output.json",
+          "output": {
+            "entries": [
+              {
+                "event": "output",
+                "at": "2026-12-19T19:10:05.143Z",
+                "stream": "stdout",
+                "text": "\u001b[32m00:40:05 (16884) INFO ProjectReader\u001b[39m Found 1 of 57 file(s) to be mutated.\n"
+              },
+              {
+                "event": "output",
+                "at": "2026-12-19T19:10:05.247Z",
+                "stream": "stdout",
+                "text": "\u001b[32m00:40:05 (16884) INFO Instrumenter\u001b[39m Instrumented 1 source file(s) with 1 mutant(s)\n"
+              },
+              {
+                "event": "output",
+                "at": "2026-12-19T19:10:05.405Z",
+                "stream": "stdout",
+                "text": "\u001b[32m00:40:05 (16884) INFO ConcurrencyTokenProvider\u001b[39m Creating 2 test runner process(es).\n"
+              },
+              {
+                "event": "output",
+                "at": "2026-12-19T19:10:06.320Z",
+                "stream": "stdout",
+                "text": "\u001b[32m00:40:06 (16884) INFO BroadcastReporter\u001b[39m Detected that current console does not support the \"progress\" reporter, downgrading to \"progress-append-only\" reporter\n"
+              },
+              {
+                "event": "output",
+                "at": "2026-12-19T19:10:07.900Z",
+                "stream": "stdout",
+                "text": "\u001b[32m00:40:07 (16884) INFO DryRunExecutor\u001b[39m Starting initial test run (vitest test runner with \"perTest\" coverage analysis). This may take a while.\n"
+              },
+              {
+                "event": "output",
+                "at": "2026-12-19T19:10:08.334Z",
+                "stream": "stdout",
+                "text": "\u001b[32m00:40:08 (16884) INFO DryRunExecutor\u001b[39m Initial test run succeeded. Ran 293 tests in 0 seconds (net 38.296400000001995 ms, overhead 377.703599999998 ms).\n"
+              },
+              {
+                "event": "output",
+                "at": "2026-12-19T19:10:08.701Z",
+                "stream": "stdout",
+                "text": "\r\n"
+              },
+              {
+                "event": "output",
+                "at": "2026-12-19T19:10:08.703Z",
+                "stream": "stdout",
+                "text": "-----------|------------------|----------|-----------|------------|----------|----------|\r\n           | % Mutation score |          |           |            |          |          |\r\nFile       |  total | covered | # killed | # timeout | # survived | # no cov | # errors |\r\n-----------|--------|---------|----------|-----------|------------|----------|----------|\r\nAll files  | 100.00 |  100.00 |        1 |         0 |          0 |        0 |        0 |\r\n errors.ts | 100.00 |  100.00 |        1 |         0 |          0 |        0 |        0 |\r\n-----------|--------|---------|----------|-----------|------------|----------|----------|\r\n"
+              },
+              {
+                "event": "output",
+                "at": "2026-12-19T19:10:08.703Z",
+                "stream": "stdout",
+                "text": "\u001b[32m00:40:08 (16884) INFO JsonReporter\u001b[39m Your report can be found at: file:///D:/hackathon/my-night-shift/runs/run-eJVxwG/job-10-stryker-CvFNbD/mutation.json\n"
+              },
+              {
+                "event": "output",
+                "at": "2026-12-19T19:10:08.703Z",
+                "stream": "stdout",
+                "text": "\u001b[32m00:40:08 (16884) INFO MutationTestExecutor\u001b[39m Done in 3 seconds.\n"
+              },
+              {
+                "event": "exit",
+                "at": "2026-12-19T19:10:08.845Z",
+                "code": 0,
+                "signal": null
+              },
+              {
+                "event": "close",
+                "at": "2026-12-19T19:10:08.848Z",
+                "code": 0,
+                "signal": null
+              }
+            ],
+            "truncated": false
+          },
+          "reportSha256": "dc728fafc9c4af2221c399ca1821de88a9ad8442a735935f38a9e46b5bb276d0",
+          "counts": {
+            "Killed": 1,
+            "Survived": 0,
+            "NoCoverage": 0,
+            "Timeout": 0,
+            "CompileError": 0,
+            "RuntimeError": 0,
+            "Ignored": 0
+          }
+        },
+        "status": "Killed",
+        "observed": "Killed",
+        "testIds": [
+          "238"
+        ]
+      }
+    },
+    {
+      "slot": 11,
+      "checkpoint": "D:\\hackathon\\my-night-shift\\runs\\run-eJVxwG\\job-11.json",
+      "target": {
+        "file": "src/normalize.ts",
+        "location": {
+          "end": {
+            "column": 4,
+            "line": 45
+          },
+          "start": {
+            "column": 38,
+            "line": 43
+          }
+        },
+        "mutatorName": "BlockStatement",
+        "replacement": "{}"
+      },
+      "outcome": "kill-confirmed",
+      "reviewPath": "accepted-after-revision",
+      "acceptedTurn": 2,
+      "reviewDecisions": [
+        "reject",
+        "accept"
+      ],
+      "vitestExit": 0,
+      "mutantStatus": "Killed",
+      "focusedStryker": {
+        "scan": {
+          "startedAt": "2026-12-19T19:41:19.231Z",
+          "cwd": "D:\\hackathon\\app",
+          "argv": [
+            "C:\\Program Files\\nodejs\\node.exe",
+            "node_modules/@stryker-mutator/core/bin/stryker.js",
+            "run",
+            "D:\\hackathon\\my-night-shift\\runs\\run-eJVxwG\\job-11-stryker-YivbXq\\stryker.json",
+            "--mutate",
+            "src/normalize.ts:43:37-45:3"
+          ],
+          "configPath": "D:\\hackathon\\my-night-shift\\runs\\run-eJVxwG\\job-11-stryker-YivbXq\\stryker.json",
+          "reportPath": "D:\\hackathon\\my-night-shift\\runs\\run-eJVxwG\\job-11-stryker-YivbXq\\mutation.json",
+          "finishedAt": "2026-12-19T19:41:23.809Z",
+          "process": {
+            "argv": [
+              "C:\\Program Files\\nodejs\\node.exe",
+              "node_modules/@stryker-mutator/core/bin/stryker.js",
+              "run",
+              "D:\\hackathon\\my-night-shift\\runs\\run-eJVxwG\\job-11-stryker-YivbXq\\stryker.json",
+              "--mutate",
+              "src/normalize.ts:43:37-45:3"
+            ],
+            "exitCode": 0,
+            "signal": null,
+            "exitEvent": {
+              "at": "2026-12-19T19:41:23.802Z",
+              "code": 0,
+              "signal": null
+            },
+            "closeEvent": {
+              "at": "2026-12-19T19:41:23.805Z",
+              "code": 0,
+              "signal": null
+            },
+            "drainExpired": false,
+            "strykerDone": true
+          },
+          "execution": "exit-confirmed",
+          "processLog": "D:\\hackathon\\my-night-shift\\runs\\run-eJVxwG\\job-11-stryker-YivbXq\\process-output.json",
+          "output": {
+            "entries": [
+              {
+                "event": "output",
+                "at": "2026-12-19T19:41:20.386Z",
+                "stream": "stdout",
+                "text": "\u001b[32m01:11:20 (20612) INFO ProjectReader\u001b[39m Found 1 of 57 file(s) to be mutated.\n"
+              },
+              {
+                "event": "output",
+                "at": "2026-12-19T19:41:20.474Z",
+                "stream": "stdout",
+                "text": "\u001b[32m01:11:20 (20612) INFO Instrumenter\u001b[39m Instrumented 1 source file(s) with 3 mutant(s)\n"
+              },
+              {
+                "event": "output",
+                "at": "2026-12-19T19:41:20.625Z",
+                "stream": "stdout",
+                "text": "\u001b[32m01:11:20 (20612) INFO ConcurrencyTokenProvider\u001b[39m Creating 2 test runner process(es).\n"
+              },
+              {
+                "event": "output",
+                "at": "2026-12-19T19:41:21.591Z",
+                "stream": "stdout",
+                "text": "\u001b[32m01:11:21 (20612) INFO BroadcastReporter\u001b[39m Detected that current console does not support the \"progress\" reporter, downgrading to \"progress-append-only\" reporter\n"
+              },
+              {
+                "event": "output",
+                "at": "2026-12-19T19:41:23.163Z",
+                "stream": "stdout",
+                "text": "\u001b[32m01:11:23 (20612) INFO DryRunExecutor\u001b[39m Starting initial test run (vitest test runner with \"perTest\" coverage analysis). This may take a while.\n"
+              },
+              {
+                "event": "output",
+                "at": "2026-12-19T19:41:23.491Z",
+                "stream": "stdout",
+                "text": "\u001b[32m01:11:23 (20612) INFO DryRunExecutor\u001b[39m Initial test run succeeded. Ran 219 tests in 0 seconds (net 28.605400000000373 ms, overhead 287.3945999999996 ms).\n"
+              },
+              {
+                "event": "output",
+                "at": "2026-12-19T19:41:23.662Z",
+                "stream": "stdout",
+                "text": "\r\n"
+              },
+              {
+                "event": "output",
+                "at": "2026-12-19T19:41:23.664Z",
+                "stream": "stdout",
+                "text": "--------------|------------------|----------|-----------|------------|----------|----------|\r\n              | % Mutation score |          |           |            |          |          |\r\nFile          |  total | covered | # killed | # timeout | # survived | # no cov | # errors |\r\n--------------|--------|---------|----------|-----------|------------|----------|----------|\r\nAll files     | 100.00 |  100.00 |        3 |         0 |          0 |        0 |        0 |\r\n normalize.ts | 100.00 |  100.00 |        3 |         0 |          0 |        0 |        0 |\r\n--------------|--------|---------|----------|-----------|------------|----------|----------|\r\n"
+              },
+              {
+                "event": "output",
+                "at": "2026-12-19T19:41:23.664Z",
+                "stream": "stdout",
+                "text": "\u001b[32m01:11:23 (20612) INFO JsonReporter\u001b[39m Your report can be found at: file:///D:/hackathon/my-night-shift/runs/run-eJVxwG/job-11-stryker-YivbXq/mutation.json\n"
+              },
+              {
+                "event": "output",
+                "at": "2026-12-19T19:41:23.665Z",
+                "stream": "stdout",
+                "text": "\u001b[32m01:11:23 (20612) INFO MutationTestExecutor\u001b[39m Done in 3 seconds.\n"
+              },
+              {
+                "event": "exit",
+                "at": "2026-12-19T19:41:23.802Z",
+                "code": 0,
+                "signal": null
+              },
+              {
+                "event": "close",
+                "at": "2026-12-19T19:41:23.805Z",
+                "code": 0,
+                "signal": null
+              }
+            ],
+            "truncated": false
+          },
+          "reportSha256": "d09010d5f22cb81e7347cd97749dba1392d5104a988e9fb09ccad18eabf0ae32",
+          "counts": {
+            "Killed": 3,
+            "Survived": 0,
+            "NoCoverage": 0,
+            "Timeout": 0,
+            "CompileError": 0,
+            "RuntimeError": 0,
+            "Ignored": 0
+          }
+        },
+        "status": "Killed",
+        "observed": "Killed",
+        "testIds": [
+          "215"
+        ]
+      }
+    },
+    {
+      "slot": 12,
+      "checkpoint": "D:\\hackathon\\my-night-shift\\runs\\run-eJVxwG\\job-12.json",
+      "target": {
+        "file": "src/normalize.ts",
+        "location": {
+          "end": {
+            "column": 100,
+            "line": 44
+          },
+          "start": {
+            "column": 43,
+            "line": 44
+          }
+        },
+        "mutatorName": "StringLiteral",
+        "replacement": "\"\""
+      },
+      "outcome": "cannot-kill-candidate",
+      "reviewPath": "accepted-after-revision",
+      "acceptedTurn": 2,
+      "reviewDecisions": [
+        "reject",
+        "accept"
+      ],
+      "vitestExit": null,
+      "mutantStatus": "unverified"
+    }
+  ],
+  "failures": [],
+  "backlogChecks": [
+    {
+      "event": "backlog-checked",
+      "runId": "17943831-6eb4-4021-a96f-f23af68ac16c",
+      "pid": 13044,
+      "at": "2026-12-19T14:40:35.169Z",
+      "elapsedMs": 50350.872,
+      "slot": 1,
+      "passId": "e9594492-659c-49f7-8c63-44467de4df9f",
+      "checkpoint": "D:\\hackathon\\my-night-shift\\runs\\run-eJVxwG\\job-1.json",
+      "backlog": {
+        "mode": "production",
+        "reportStatus": "initial",
+        "reportSha256": "b195de6f4f936909e789601a5169e79827a0bb21b24cbd728dedafeb3835f2d8",
+        "survivors": 47,
+        "supported": 47,
+        "eligible": 32,
+        "eligibilityStatus": "counted"
+      }
+    },
+    {
+      "event": "backlog-checked",
+      "runId": "17943831-6eb4-4021-a96f-f23af68ac16c",
+      "pid": 13044,
+      "at": "2026-12-19T15:09:45.446Z",
+      "elapsedMs": 1800622.3313,
+      "slot": 2,
+      "passId": "470918cf-e0c6-4941-9320-d3c3ca4eb3c7",
+      "checkpoint": "D:\\hackathon\\my-night-shift\\runs\\run-eJVxwG\\job-2.json",
+      "backlog": {
+        "mode": "production",
+        "reportStatus": "unchanged",
+        "reportSha256": "b195de6f4f936909e789601a5169e79827a0bb21b24cbd728dedafeb3835f2d8",
+        "survivors": 47,
+        "supported": 47,
+        "eligible": 31,
+        "eligibilityStatus": "counted"
+      }
+    },
+    {
+      "event": "backlog-checked",
+      "runId": "17943831-6eb4-4021-a96f-f23af68ac16c",
+      "pid": 13044,
+      "at": "2026-12-19T15:39:44.861Z",
+      "elapsedMs": 3600037.0264,
+      "slot": 3,
+      "passId": "80d5920f-40e1-466f-8119-b2734dcef787",
+      "checkpoint": "D:\\hackathon\\my-night-shift\\runs\\run-eJVxwG\\job-3.json",
+      "backlog": {
+        "mode": "production",
+        "reportStatus": "unchanged",
+        "reportSha256": "b195de6f4f936909e789601a5169e79827a0bb21b24cbd728dedafeb3835f2d8",
+        "survivors": 47,
+        "supported": 47,
+        "eligible": 30,
+        "eligibilityStatus": "counted"
+      }
+    },
+    {
+      "event": "backlog-checked",
+      "runId": "17943831-6eb4-4021-a96f-f23af68ac16c",
+      "pid": 13044,
+      "at": "2026-12-19T16:09:45.158Z",
+      "elapsedMs": 5400333.6181,
+      "slot": 4,
+      "passId": "a40eb707-5980-4630-86d7-e334a28962a2",
+      "checkpoint": "D:\\hackathon\\my-night-shift\\runs\\run-eJVxwG\\job-4.json",
+      "backlog": {
+        "mode": "production",
+        "reportStatus": "unchanged",
+        "reportSha256": "b195de6f4f936909e789601a5169e79827a0bb21b24cbd728dedafeb3835f2d8",
+        "survivors": 47,
+        "supported": 47,
+        "eligible": 29,
+        "eligibilityStatus": "counted"
+      }
+    },
+    {
+      "event": "backlog-checked",
+      "runId": "17943831-6eb4-4021-a96f-f23af68ac16c",
+      "pid": 13044,
+      "at": "2026-12-19T16:39:45.403Z",
+      "elapsedMs": 7200578.9838,
+      "slot": 5,
+      "passId": "19f9baae-9c3d-43e4-a122-352f92b28890",
+      "checkpoint": "D:\\hackathon\\my-night-shift\\runs\\run-eJVxwG\\job-5.json",
+      "backlog": {
+        "mode": "production",
+        "reportStatus": "unchanged",
+        "reportSha256": "b195de6f4f936909e789601a5169e79827a0bb21b24cbd728dedafeb3835f2d8",
+        "survivors": 47,
+        "supported": 47,
+        "eligible": 28,
+        "eligibilityStatus": "counted"
+      }
+    },
+    {
+      "event": "backlog-checked",
+      "runId": "17943831-6eb4-4021-a96f-f23af68ac16c",
+      "pid": 13044,
+      "at": "2026-12-19T17:09:44.878Z",
+      "elapsedMs": 9000054.2387,
+      "slot": 6,
+      "passId": "954ad503-939d-4ea2-b5d1-91b9c56aaa86",
+      "checkpoint": "D:\\hackathon\\my-night-shift\\runs\\run-eJVxwG\\job-6.json",
+      "backlog": {
+        "mode": "production",
+        "reportStatus": "unchanged",
+        "reportSha256": "b195de6f4f936909e789601a5169e79827a0bb21b24cbd728dedafeb3835f2d8",
+        "survivors": 47,
+        "supported": 47,
+        "eligible": 27,
+        "eligibilityStatus": "counted"
+      }
+    },
+    {
+      "event": "backlog-checked",
+      "runId": "17943831-6eb4-4021-a96f-f23af68ac16c",
+      "pid": 13044,
+      "at": "2026-12-19T17:39:45.763Z",
+      "elapsedMs": 10800939.1558,
+      "slot": 7,
+      "passId": "ad830378-27bd-4cab-99a0-18989b6efe19",
+      "checkpoint": "D:\\hackathon\\my-night-shift\\runs\\run-eJVxwG\\job-7.json",
+      "backlog": {
+        "mode": "production",
+        "reportStatus": "unchanged",
+        "reportSha256": "b195de6f4f936909e789601a5169e79827a0bb21b24cbd728dedafeb3835f2d8",
+        "survivors": 47,
+        "supported": 47,
+        "eligible": 26,
+        "eligibilityStatus": "counted"
+      }
+    },
+    {
+      "event": "backlog-checked",
+      "runId": "17943831-6eb4-4021-a96f-f23af68ac16c",
+      "pid": 13044,
+      "at": "2026-12-19T18:09:45.000Z",
+      "elapsedMs": 12600175.9177,
+      "slot": 8,
+      "passId": "faacd4f4-a61d-4ef3-912f-3a528e69acc0",
+      "checkpoint": "D:\\hackathon\\my-night-shift\\runs\\run-eJVxwG\\job-8.json",
+      "backlog": {
+        "mode": "production",
+        "reportStatus": "unchanged",
+        "reportSha256": "b195de6f4f936909e789601a5169e79827a0bb21b24cbd728dedafeb3835f2d8",
+        "survivors": 47,
+        "supported": 47,
+        "eligible": 25,
+        "eligibilityStatus": "counted"
+      }
+    },
+    {
+      "event": "backlog-checked",
+      "runId": "17943831-6eb4-4021-a96f-f23af68ac16c",
+      "pid": 13044,
+      "at": "2026-12-19T18:39:45.437Z",
+      "elapsedMs": 14400612.385,
+      "slot": 9,
+      "passId": "b7e425a6-7f75-4f04-be22-5d944466528c",
+      "checkpoint": "D:\\hackathon\\my-night-shift\\runs\\run-eJVxwG\\job-9.json",
+      "backlog": {
+        "mode": "production",
+        "reportStatus": "unchanged",
+        "reportSha256": "b195de6f4f936909e789601a5169e79827a0bb21b24cbd728dedafeb3835f2d8",
+        "survivors": 47,
+        "supported": 47,
+        "eligible": 24,
+        "eligibilityStatus": "counted"
+      }
+    },
+    {
+      "event": "backlog-checked",
+      "runId": "17943831-6eb4-4021-a96f-f23af68ac16c",
+      "pid": 13044,
+      "at": "2026-12-19T19:09:45.312Z",
+      "elapsedMs": 16200487.8214,
+      "slot": 10,
+      "passId": "93cc9581-e9cb-44f6-b2b0-9f18f80dea0e",
+      "checkpoint": "D:\\hackathon\\my-night-shift\\runs\\run-eJVxwG\\job-10.json",
+      "backlog": {
+        "mode": "production",
+        "reportStatus": "unchanged",
+        "reportSha256": "b195de6f4f936909e789601a5169e79827a0bb21b24cbd728dedafeb3835f2d8",
+        "survivors": 47,
+        "supported": 47,
+        "eligible": 23,
+        "eligibilityStatus": "counted"
+      }
+    },
+    {
+      "event": "backlog-checked",
+      "runId": "17943831-6eb4-4021-a96f-f23af68ac16c",
+      "pid": 13044,
+      "at": "2026-12-19T19:39:45.454Z",
+      "elapsedMs": 18000630.2201,
+      "slot": 11,
+      "passId": "3a0716b0-6345-4c4c-ada9-eb8be5e7cc4c",
+      "checkpoint": "D:\\hackathon\\my-night-shift\\runs\\run-eJVxwG\\job-11.json",
+      "backlog": {
+        "mode": "production",
+        "reportStatus": "unchanged",
+        "reportSha256": "b195de6f4f936909e789601a5169e79827a0bb21b24cbd728dedafeb3835f2d8",
+        "survivors": 47,
+        "supported": 47,
+        "eligible": 22,
+        "eligibilityStatus": "counted"
+      }
+    },
+    {
+      "event": "backlog-checked",
+      "runId": "17943831-6eb4-4021-a96f-f23af68ac16c",
+      "pid": 13044,
+      "at": "2026-12-19T20:09:45.796Z",
+      "elapsedMs": 19800971.9367,
+      "slot": 12,
+      "passId": "54212e85-3275-467f-8ef7-67099ca5690e",
+      "checkpoint": "D:\\hackathon\\my-night-shift\\runs\\run-eJVxwG\\job-12.json",
+      "backlog": {
+        "mode": "production",
+        "reportStatus": "unchanged",
+        "reportSha256": "b195de6f4f936909e789601a5169e79827a0bb21b24cbd728dedafeb3835f2d8",
+        "survivors": 47,
+        "supported": 47,
+        "eligible": 21,
+        "eligibilityStatus": "counted"
+      }
+    }
+  ],
+  "passes": [
+    {
+      "passId": "e9594492-659c-49f7-8c63-44467de4df9f",
+      "slot": 1,
+      "startedAt": "2026-12-19T14:40:35.141Z",
+      "elapsedMs": 50322.6537,
+      "backlog": {
+        "mode": "production",
+        "reportStatus": "initial",
+        "reportSha256": "b195de6f4f936909e789601a5169e79827a0bb21b24cbd728dedafeb3835f2d8",
+        "survivors": 47,
+        "supported": 47,
+        "eligible": 32,
+        "eligibilityStatus": "counted"
+      },
+      "target": {
+        "file": "src/dates.ts",
+        "location": {
+          "end": {
+            "column": 20,
+            "line": 42
+          },
+          "start": {
+            "column": 16,
+            "line": 42
+          }
+        },
+        "mutatorName": "StringLiteral",
+        "replacement": "\"\""
+      },
+      "final": {
+        "event": "pass-finished",
+        "runId": "17943831-6eb4-4021-a96f-f23af68ac16c",
+        "pid": 13044,
+        "at": "2026-12-19T14:40:59.964Z",
+        "elapsedMs": 75142.39529999999,
+        "slot": 1,
+        "passId": "e9594492-659c-49f7-8c63-44467de4df9f",
+        "checkpoint": "D:\\hackathon\\my-night-shift\\runs\\run-eJVxwG\\job-1.json",
+        "result": "cannot-kill-candidate",
+        "remainingQueue": 31,
+        "nextPassAt": "2026-12-19T15:09:44.833Z"
+      }
+    },
+    {
+      "passId": "470918cf-e0c6-4941-9320-d3c3ca4eb3c7",
+      "slot": 2,
+      "startedAt": "2026-12-19T15:09:45.426Z",
+      "elapsedMs": 1800602.2593,
+      "backlog": {
+        "mode": "production",
+        "reportStatus": "unchanged",
+        "reportSha256": "b195de6f4f936909e789601a5169e79827a0bb21b24cbd728dedafeb3835f2d8",
+        "survivors": 47,
+        "supported": 47,
+        "eligible": 31,
+        "eligibilityStatus": "counted"
+      },
+      "target": {
+        "file": "src/dates.ts",
+        "location": {
+          "end": {
+            "column": 22,
+            "line": 43
+          },
+          "start": {
+            "column": 18,
+            "line": 43
+          }
+        },
+        "mutatorName": "StringLiteral",
+        "replacement": "\"\""
+      },
+      "final": {
+        "event": "pass-finished",
+        "runId": "17943831-6eb4-4021-a96f-f23af68ac16c",
+        "pid": 13044,
+        "at": "2026-12-19T15:10:13.309Z",
+        "elapsedMs": 1828486.3393,
+        "slot": 2,
+        "passId": "470918cf-e0c6-4941-9320-d3c3ca4eb3c7",
+        "checkpoint": "D:\\hackathon\\my-night-shift\\runs\\run-eJVxwG\\job-2.json",
+        "result": "cannot-kill-candidate",
+        "remainingQueue": 30,
+        "nextPassAt": "2026-12-19T15:39:44.834Z"
+      }
+    },
+    {
+      "passId": "80d5920f-40e1-466f-8119-b2734dcef787",
+      "slot": 3,
+      "startedAt": "2026-12-19T15:39:44.843Z",
+      "elapsedMs": 3600018.5721,
+      "backlog": {
+        "mode": "production",
+        "reportStatus": "unchanged",
+        "reportSha256": "b195de6f4f936909e789601a5169e79827a0bb21b24cbd728dedafeb3835f2d8",
+        "survivors": 47,
+        "supported": 47,
+        "eligible": 30,
+        "eligibilityStatus": "counted"
+      },
+      "target": {
+        "file": "src/dates.ts",
+        "location": {
+          "end": {
+            "column": 22,
+            "line": 44
+          },
+          "start": {
+            "column": 18,
+            "line": 44
+          }
+        },
+        "mutatorName": "StringLiteral",
+        "replacement": "\"\""
+      },
+      "final": {
+        "event": "pass-finished",
+        "runId": "17943831-6eb4-4021-a96f-f23af68ac16c",
+        "pid": 13044,
+        "at": "2026-12-19T15:40:09.933Z",
+        "elapsedMs": 3625120.1958999997,
+        "slot": 3,
+        "passId": "80d5920f-40e1-466f-8119-b2734dcef787",
+        "checkpoint": "D:\\hackathon\\my-night-shift\\runs\\run-eJVxwG\\job-3.json",
+        "result": "cannot-kill-candidate",
+        "remainingQueue": 29,
+        "nextPassAt": "2026-12-19T16:09:44.824Z"
+      }
+    },
+    {
+      "passId": "a40eb707-5980-4630-86d7-e334a28962a2",
+      "slot": 4,
+      "startedAt": "2026-12-19T16:09:45.137Z",
+      "elapsedMs": 5400312.397299999,
+      "backlog": {
+        "mode": "production",
+        "reportStatus": "unchanged",
+        "reportSha256": "b195de6f4f936909e789601a5169e79827a0bb21b24cbd728dedafeb3835f2d8",
+        "survivors": 47,
+        "supported": 47,
+        "eligible": 29,
+        "eligibilityStatus": "counted"
+      },
+      "target": {
+        "file": "src/dates.ts",
+        "location": {
+          "end": {
+            "column": 15,
+            "line": 46
+          },
+          "start": {
+            "column": 12,
+            "line": 46
+          }
+        },
+        "mutatorName": "StringLiteral",
+        "replacement": "\"\""
+      },
+      "final": {
+        "event": "pass-finished",
+        "runId": "17943831-6eb4-4021-a96f-f23af68ac16c",
+        "pid": 13044,
+        "at": "2026-12-19T16:10:01.279Z",
+        "elapsedMs": 5416455.1366,
+        "slot": 4,
+        "passId": "a40eb707-5980-4630-86d7-e334a28962a2",
+        "checkpoint": "D:\\hackathon\\my-night-shift\\runs\\run-eJVxwG\\job-4.json",
+        "result": "cannot-kill-candidate",
+        "remainingQueue": 28,
+        "nextPassAt": "2026-12-19T16:39:44.835Z"
+      }
+    },
+    {
+      "passId": "19f9baae-9c3d-43e4-a122-352f92b28890",
+      "slot": 5,
+      "startedAt": "2026-12-19T16:39:45.385Z",
+      "elapsedMs": 7200560.881,
+      "backlog": {
+        "mode": "production",
+        "reportStatus": "unchanged",
+        "reportSha256": "b195de6f4f936909e789601a5169e79827a0bb21b24cbd728dedafeb3835f2d8",
+        "survivors": 47,
+        "supported": 47,
+        "eligible": 28,
+        "eligibilityStatus": "counted"
+      },
+      "target": {
+        "file": "src/dates.ts",
+        "location": {
+          "end": {
+            "column": 15,
+            "line": 47
+          },
+          "start": {
+            "column": 12,
+            "line": 47
+          }
+        },
+        "mutatorName": "StringLiteral",
+        "replacement": "\"\""
+      },
+      "final": {
+        "event": "pass-finished",
+        "runId": "17943831-6eb4-4021-a96f-f23af68ac16c",
+        "pid": 13044,
+        "at": "2026-12-19T16:40:12.410Z",
+        "elapsedMs": 7227585.4908,
+        "slot": 5,
+        "passId": "19f9baae-9c3d-43e4-a122-352f92b28890",
+        "checkpoint": "D:\\hackathon\\my-night-shift\\runs\\run-eJVxwG\\job-5.json",
+        "result": "cannot-kill-candidate",
+        "remainingQueue": 27,
+        "nextPassAt": "2026-12-19T17:09:44.836Z"
+      }
+    },
+    {
+      "passId": "954ad503-939d-4ea2-b5d1-91b9c56aaa86",
+      "slot": 6,
+      "startedAt": "2026-12-19T17:09:44.859Z",
+      "elapsedMs": 9000034.7894,
+      "backlog": {
+        "mode": "production",
+        "reportStatus": "unchanged",
+        "reportSha256": "b195de6f4f936909e789601a5169e79827a0bb21b24cbd728dedafeb3835f2d8",
+        "survivors": 47,
+        "supported": 47,
+        "eligible": 27,
+        "eligibilityStatus": "counted"
+      },
+      "target": {
+        "file": "src/dates.ts",
+        "location": {
+          "end": {
+            "column": 26,
+            "line": 48
+          },
+          "start": {
+            "column": 22,
+            "line": 48
+          }
+        },
+        "mutatorName": "StringLiteral",
+        "replacement": "\"\""
+      },
+      "final": {
+        "event": "pass-finished",
+        "runId": "17943831-6eb4-4021-a96f-f23af68ac16c",
+        "pid": 13044,
+        "at": "2026-12-19T17:10:16.944Z",
+        "elapsedMs": 9032119.8344,
+        "slot": 6,
+        "passId": "954ad503-939d-4ea2-b5d1-91b9c56aaa86",
+        "checkpoint": "D:\\hackathon\\my-night-shift\\runs\\run-eJVxwG\\job-6.json",
+        "result": "cannot-kill-candidate",
+        "remainingQueue": 26,
+        "nextPassAt": "2026-12-19T17:39:44.836Z"
+      }
+    },
+    {
+      "passId": "ad830378-27bd-4cab-99a0-18989b6efe19",
+      "slot": 7,
+      "startedAt": "2026-12-19T17:39:45.744Z",
+      "elapsedMs": 10800920.1465,
+      "backlog": {
+        "mode": "production",
+        "reportStatus": "unchanged",
+        "reportSha256": "b195de6f4f936909e789601a5169e79827a0bb21b24cbd728dedafeb3835f2d8",
+        "survivors": 47,
+        "supported": 47,
+        "eligible": 26,
+        "eligibilityStatus": "counted"
+      },
+      "target": {
+        "file": "src/dates.ts",
+        "location": {
+          "end": {
+            "column": 28,
+            "line": 49
+          },
+          "start": {
+            "column": 24,
+            "line": 49
+          }
+        },
+        "mutatorName": "StringLiteral",
+        "replacement": "\"\""
+      },
+      "final": {
+        "event": "pass-finished",
+        "runId": "17943831-6eb4-4021-a96f-f23af68ac16c",
+        "pid": 13044,
+        "at": "2026-12-19T17:40:06.594Z",
+        "elapsedMs": 10821780.749,
+        "slot": 7,
+        "passId": "ad830378-27bd-4cab-99a0-18989b6efe19",
+        "checkpoint": "D:\\hackathon\\my-night-shift\\runs\\run-eJVxwG\\job-7.json",
+        "result": "cannot-kill-candidate",
+        "remainingQueue": 25,
+        "nextPassAt": "2026-12-19T18:09:44.825Z"
+      }
+    },
+    {
+      "passId": "faacd4f4-a61d-4ef3-912f-3a528e69acc0",
+      "slot": 8,
+      "startedAt": "2026-12-19T18:09:44.982Z",
+      "elapsedMs": 12600157.9834,
+      "backlog": {
+        "mode": "production",
+        "reportStatus": "unchanged",
+        "reportSha256": "b195de6f4f936909e789601a5169e79827a0bb21b24cbd728dedafeb3835f2d8",
+        "survivors": 47,
+        "supported": 47,
+        "eligible": 25,
+        "eligibilityStatus": "counted"
+      },
+      "target": {
+        "file": "src/dates.ts",
+        "location": {
+          "end": {
+            "column": 32,
+            "line": 80
+          },
+          "start": {
+            "column": 20,
+            "line": 80
+          }
+        },
+        "mutatorName": "ConditionalExpression",
+        "replacement": "false"
+      },
+      "final": {
+        "event": "pass-finished",
+        "runId": "17943831-6eb4-4021-a96f-f23af68ac16c",
+        "pid": 13044,
+        "at": "2026-12-19T18:10:00.673Z",
+        "elapsedMs": 12615848.3883,
+        "slot": 8,
+        "passId": "faacd4f4-a61d-4ef3-912f-3a528e69acc0",
+        "checkpoint": "D:\\hackathon\\my-night-shift\\runs\\run-eJVxwG\\job-8.json",
+        "result": "cannot-kill-candidate",
+        "remainingQueue": 24,
+        "nextPassAt": "2026-12-19T18:39:44.835Z"
+      }
+    },
+    {
+      "passId": "b7e425a6-7f75-4f04-be22-5d944466528c",
+      "slot": 9,
+      "startedAt": "2026-12-19T18:39:45.409Z",
+      "elapsedMs": 14400584.4106,
+      "backlog": {
+        "mode": "production",
+        "reportStatus": "unchanged",
+        "reportSha256": "b195de6f4f936909e789601a5169e79827a0bb21b24cbd728dedafeb3835f2d8",
+        "survivors": 47,
+        "supported": 47,
+        "eligible": 24,
+        "eligibilityStatus": "counted"
+      },
+      "target": {
+        "file": "src/dates.ts",
+        "location": {
+          "end": {
+            "column": 32,
+            "line": 80
+          },
+          "start": {
+            "column": 29,
+            "line": 80
+          }
+        },
+        "mutatorName": "StringLiteral",
+        "replacement": "\"\""
+      },
+      "final": {
+        "event": "pass-finished",
+        "runId": "17943831-6eb4-4021-a96f-f23af68ac16c",
+        "pid": 13044,
+        "at": "2026-12-19T18:40:17.960Z",
+        "elapsedMs": 14433139.1288,
+        "slot": 9,
+        "passId": "b7e425a6-7f75-4f04-be22-5d944466528c",
+        "checkpoint": "D:\\hackathon\\my-night-shift\\runs\\run-eJVxwG\\job-9.json",
+        "result": "cannot-kill-candidate",
+        "remainingQueue": 23,
+        "nextPassAt": "2026-12-19T19:09:44.832Z"
+      }
+    },
+    {
+      "passId": "93cc9581-e9cb-44f6-b2b0-9f18f80dea0e",
+      "slot": 10,
+      "startedAt": "2026-12-19T19:09:45.293Z",
+      "elapsedMs": 16200468.4904,
+      "backlog": {
+        "mode": "production",
+        "reportStatus": "unchanged",
+        "reportSha256": "b195de6f4f936909e789601a5169e79827a0bb21b24cbd728dedafeb3835f2d8",
+        "survivors": 47,
+        "supported": 47,
+        "eligible": 23,
+        "eligibilityStatus": "counted"
+      },
+      "target": {
+        "file": "src/errors.ts",
+        "location": {
+          "end": {
+            "column": 30,
+            "line": 16
+          },
+          "start": {
+            "column": 17,
+            "line": 16
+          }
+        },
+        "mutatorName": "StringLiteral",
+        "replacement": "\"\""
+      },
+      "final": {
+        "event": "pass-finished",
+        "runId": "17943831-6eb4-4021-a96f-f23af68ac16c",
+        "pid": 13044,
+        "at": "2026-12-19T19:10:08.872Z",
+        "elapsedMs": 16224048.4416,
+        "slot": 10,
+        "passId": "93cc9581-e9cb-44f6-b2b0-9f18f80dea0e",
+        "checkpoint": "D:\\hackathon\\my-night-shift\\runs\\run-eJVxwG\\job-10.json",
+        "result": "kill-confirmed",
+        "remainingQueue": 22,
+        "nextPassAt": "2026-12-19T19:39:44.835Z"
+      }
+    },
+    {
+      "passId": "3a0716b0-6345-4c4c-ada9-eb8be5e7cc4c",
+      "slot": 11,
+      "startedAt": "2026-12-19T19:39:45.437Z",
+      "elapsedMs": 18000612.8658,
+      "backlog": {
+        "mode": "production",
+        "reportStatus": "unchanged",
+        "reportSha256": "b195de6f4f936909e789601a5169e79827a0bb21b24cbd728dedafeb3835f2d8",
+        "survivors": 47,
+        "supported": 47,
+        "eligible": 22,
+        "eligibilityStatus": "counted"
+      },
+      "target": {
+        "file": "src/normalize.ts",
+        "location": {
+          "end": {
+            "column": 4,
+            "line": 45
+          },
+          "start": {
+            "column": 38,
+            "line": 43
+          }
+        },
+        "mutatorName": "BlockStatement",
+        "replacement": "{}"
+      },
+      "final": {
+        "event": "pass-finished",
+        "runId": "17943831-6eb4-4021-a96f-f23af68ac16c",
+        "pid": 13044,
+        "at": "2026-12-19T19:41:23.842Z",
+        "elapsedMs": 18099019.457900003,
+        "slot": 11,
+        "passId": "3a0716b0-6345-4c4c-ada9-eb8be5e7cc4c",
+        "checkpoint": "D:\\hackathon\\my-night-shift\\runs\\run-eJVxwG\\job-11.json",
+        "result": "kill-confirmed",
+        "remainingQueue": 21,
+        "nextPassAt": "2026-12-19T20:09:44.834Z"
+      }
+    },
+    {
+      "passId": "54212e85-3275-467f-8ef7-67099ca5690e",
+      "slot": 12,
+      "startedAt": "2026-12-19T20:09:45.776Z",
+      "elapsedMs": 19800951.9045,
+      "backlog": {
+        "mode": "production",
+        "reportStatus": "unchanged",
+        "reportSha256": "b195de6f4f936909e789601a5169e79827a0bb21b24cbd728dedafeb3835f2d8",
+        "survivors": 47,
+        "supported": 47,
+        "eligible": 21,
+        "eligibilityStatus": "counted"
+      },
+      "target": {
+        "file": "src/normalize.ts",
+        "location": {
+          "end": {
+            "column": 100,
+            "line": 44
+          },
+          "start": {
+            "column": 43,
+            "line": 44
+          }
+        },
+        "mutatorName": "StringLiteral",
+        "replacement": "\"\""
+      },
+      "final": {
+        "event": "pass-finished",
+        "runId": "17943831-6eb4-4021-a96f-f23af68ac16c",
+        "pid": 13044,
+        "at": "2026-12-19T20:11:05.418Z",
+        "elapsedMs": 19880593.770600002,
+        "slot": 12,
+        "passId": "54212e85-3275-467f-8ef7-67099ca5690e",
+        "checkpoint": "D:\\hackathon\\my-night-shift\\runs\\run-eJVxwG\\job-12.json",
+        "result": "cannot-kill-candidate",
+        "remainingQueue": 20,
+        "nextPassAt": null
+      }
+    }
+  ],
+  "missingStageEvents": [],
+  "skippedSlots": []
+}

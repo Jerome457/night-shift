@@ -1,0 +1,335 @@
+{
+  "version": 3,
+  "updatedAt": "2026-12-19T19:41:23.818Z",
+  "stages": [
+    {
+      "stage": "selected",
+      "at": "2026-12-19T19:39:45.459Z"
+    },
+    {
+      "stage": "round-1-model-dispatch-reserved",
+      "at": "2026-12-19T19:39:45.465Z"
+    },
+    {
+      "stage": "turn-1-designer-response-saved",
+      "at": "2026-12-19T19:40:27.293Z"
+    },
+    {
+      "stage": "round-1-review-dispatch-reserved",
+      "at": "2026-12-19T19:40:27.307Z"
+    },
+    {
+      "stage": "turn-1-review-decision-saved",
+      "at": "2026-12-19T19:40:31.527Z"
+    },
+    {
+      "stage": "round-2-model-dispatch-reserved",
+      "at": "2026-12-19T19:40:31.544Z"
+    },
+    {
+      "stage": "turn-2-designer-response-saved",
+      "at": "2026-12-19T19:41:01.525Z"
+    },
+    {
+      "stage": "round-2-review-dispatch-reserved",
+      "at": "2026-12-19T19:41:01.539Z"
+    },
+    {
+      "stage": "turn-2-review-decision-saved",
+      "at": "2026-12-19T19:41:17.027Z"
+    },
+    {
+      "stage": "accepted-after-revision",
+      "at": "2026-12-19T19:41:17.035Z"
+    },
+    {
+      "stage": "test-edit-reserved",
+      "at": "2026-12-19T19:41:17.040Z"
+    },
+    {
+      "stage": "test-applied",
+      "at": "2026-12-19T19:41:17.046Z"
+    },
+    {
+      "stage": "vitest-reserved",
+      "at": "2026-12-19T19:41:17.048Z"
+    },
+    {
+      "stage": "vitest-completed",
+      "at": "2026-12-19T19:41:19.224Z"
+    },
+    {
+      "stage": "focused-stryker-reserved",
+      "at": "2026-12-19T19:41:19.228Z"
+    },
+    {
+      "stage": "focused-stryker-completed",
+      "at": "2026-12-19T19:41:23.814Z"
+    },
+    {
+      "stage": "kill-confirmed",
+      "at": "2026-12-19T19:41:23.818Z"
+    }
+  ],
+  "target": {
+    "file": "src/normalize.ts",
+    "location": {
+      "end": {
+        "column": 4,
+        "line": 45
+      },
+      "start": {
+        "column": 38,
+        "line": 43
+      }
+    },
+    "mutatorName": "BlockStatement",
+    "replacement": "{}"
+  },
+  "testFile": "tests/normalize.test.ts",
+  "inputs": {
+    "source": "12bc04857e8c3a945524afea2cdcb1ba4b0e86876d89fb44ad48e9fc818436d9",
+    "baseline": "b195de6f4f936909e789601a5169e79827a0bb21b24cbd728dedafeb3835f2d8",
+    "test": "6f601cb1e71e89d57a3493ab17630fa723f8171f2a63578427cb91c0aa54a7e4"
+  },
+  "rounds": [
+    {
+      "requestStartedAt": "2026-12-19T19:39:45.465Z",
+      "proposal": {
+        "path": "tests/normalize.test.ts",
+        "name": "rejects a non-string createdAt with the normalization error message",
+        "symbol": "normalizeIssue",
+        "invoke": "call",
+        "args": [
+          {
+            "value": {
+              "title": "Update the footer year",
+              "createdAt": 42
+            }
+          },
+          {
+            "date": "2026-06-15T12:00:00Z"
+          }
+        ],
+        "assertion": {
+          "kind": "throws",
+          "path": [
+            "message"
+          ],
+          "expected": "createdAt must be an ISO-8601 date or date-time string."
+        }
+      },
+      "responseSavedAt": "2026-12-19T19:40:27.293Z",
+      "reviewRequestStartedAt": "2026-12-19T19:40:27.307Z",
+      "review": {
+        "decision": "reject",
+        "reason": "Duplicates existing coverage: 'rejects createdAt when it is a number' already passes 1_781_524_800_000 and asserts INVALID_DATE, which kills the emptied block. Propose a test for uncovered behavior instead."
+      },
+      "decisionSavedAt": "2026-12-19T19:40:31.527Z"
+    },
+    {
+      "requestStartedAt": "2026-12-19T19:40:31.544Z",
+      "proposal": {
+        "path": "tests/normalize.test.ts",
+        "name": "rejects an array createdAt even when its only element is an ISO date",
+        "symbol": "normalizeIssue",
+        "invoke": "call",
+        "args": [
+          {
+            "value": {
+              "title": "Update the footer year",
+              "createdAt": [
+                "2026-06-15"
+              ]
+            }
+          },
+          {
+            "date": "2026-06-15T12:00:00Z"
+          }
+        ],
+        "assertion": {
+          "kind": "throws",
+          "path": [
+            "message"
+          ],
+          "expected": "createdAt must be an ISO-8601 date or date-time string."
+        }
+      },
+      "responseSavedAt": "2026-12-19T19:41:01.525Z",
+      "reviewRequestStartedAt": "2026-12-19T19:41:01.539Z",
+      "review": {
+        "decision": "accept",
+        "reason": "The original guard rejects an array createdAt with the exact asserted message. Removing the block lets the one-element array coerce to '2026-06-15' during date parsing, so the mutant will not produce that error. Existing createdAt tests do not cover arrays."
+      },
+      "decisionSavedAt": "2026-12-19T19:41:17.027Z"
+    }
+  ],
+  "reviewPath": "accepted-after-revision",
+  "acceptedTurn": 2,
+  "edit": {
+    "original": "import { describe, expect, it } from 'vitest';\nimport { TriageError } from '../src/errors.js';\nimport { normalizeIssue } from '../src/normalize.js';\n\nconst NOW = new Date('2026-06-15T12:00:00Z');\nconst BASE = { title: 'Update the footer year', createdAt: '2026-06-15' };\n\n/** Asserts that `input` is rejected with the given error code. */\nfunction expectCode(input: unknown, code: string): TriageError {\n  let thrown: unknown;\n  try {\n    normalizeIssue(input, NOW);\n  } catch (error) {\n    thrown = error;\n  }\n  expect(thrown).toBeInstanceOf(TriageError);\n  expect((thrown as TriageError).code).toBe(code);\n  return thrown as TriageError;\n}\n\ndescribe('normalizeIssue', () => {\n  it('trims the title and description and parses the date', () => {\n    const issue = normalizeIssue(\n      { ...BASE, title: '  Update the footer year  ', description: '\\n Steps to reproduce\\n' },\n      NOW,\n    );\n    expect(issue.title).toBe('Update the footer year');\n    expect(issue.description).toBe('Steps to reproduce');\n    expect(issue.labels).toEqual([]);\n    expect(issue.createdAt).toBeInstanceOf(Date);\n    expect(issue.createdAt.toISOString()).toBe('2026-06-15T00:00:00.000Z');\n  });\n\n  it.each([\n    ['missing', {}],\n    ['undefined', { description: undefined }],\n    ['null', { description: null }],\n    ['blank', { description: '  \\n ' }],\n  ])('treats a %s description as empty', (_name, overrides) => {\n    expect(normalizeIssue({ ...BASE, ...overrides }, NOW).description).toBe('');\n  });\n\n  it.each([\n    ['missing', {}],\n    ['undefined', { labels: undefined }],\n    ['null', { labels: null }],\n    ['empty', { labels: [] }],\n  ])('treats %s labels as none', (_name, overrides) => {\n    expect(normalizeIssue({ ...BASE, ...overrides }, NOW).labels).toEqual([]);\n  });\n\n  it('lower-cases, trims and de-duplicates labels, keeping first-seen order', () => {\n    const issue = normalizeIssue(\n      { ...BASE, labels: [' Bug ', 'regression', 'BUG', 'Regression', 'bug', 'needs-triage'] },\n      NOW,\n    );\n    expect(issue.labels).toEqual(['bug', 'regression', 'needs-triage']);\n  });\n\n  it.each([\n    ['2026-06-15T12:00:00Z', 0],\n    ['2026-06-15T11:59:59Z', 0],\n    ['2026-06-15T00:00:00Z', 0],\n    ['2026-06-14T12:00:01Z', 0],\n    ['2026-06-14T12:00:00Z', 1],\n    ['2026-06-05T12:00:00Z', 10],\n    ['2026-06-05T12:00:01Z', 9],\n    ['2025-06-15T12:00:00Z', 365],\n  ])('computes %s as %i days old', (createdAt, ageDays) => {\n    expect(normalizeIssue({ ...BASE, createdAt }, NOW).ageDays).toBe(ageDays);\n  });\n\n  it.each([null, undefined, 'a title', 42, true, [], [{ title: 'x' }]])(\n    'rejects %j as not an object',\n    (input) => {\n      expectCode(input, 'INVALID_ISSUE');\n    },\n  );\n\n  it.each([\n    ['missing', { title: undefined }],\n    ['empty', { title: '' }],\n    ['blank', { title: '  \\t ' }],\n    ['a number', { title: 42 }],\n    ['null', { title: null }],\n    ['an array', { title: ['title'] }],\n    ['an object', { title: { text: 'title' } }],\n  ])('rejects a title that is %s', (_name, overrides) => {\n    const error = expectCode({ ...BASE, ...overrides }, 'INVALID_TITLE');\n    expect(error.message).toBe('Issue title must be a non-empty string.');\n  });\n\n  it.each([42, true, ['steps'], { text: 'steps' }])(\n    'rejects the non-string description %j',\n    (description) => {\n      expectCode({ ...BASE, description }, 'INVALID_DESCRIPTION');\n    },\n  );\n\n  it.each([\n    ['a string', 'bug'],\n    ['an object', { bug: true }],\n    ['a number', 3],\n    ['containing a number', ['bug', 1]],\n    ['containing null', [null]],\n    ['containing an empty string', ['bug', '']],\n    ['containing a blank string', ['bug', '  ']],\n    ['containing an array', [['bug']]],\n  ])('rejects labels that are %s', (_name, labels) => {\n    expectCode({ ...BASE, labels }, 'INVALID_LABELS');\n  });\n\n  it.each([\n    ['missing', { createdAt: undefined }],\n    ['null', { createdAt: null }],\n    ['a number', { createdAt: 1_781_524_800_000 }],\n    ['a Date', { createdAt: new Date('2026-06-15T00:00:00Z') }],\n  ])('rejects createdAt when it is %s', (_name, overrides) => {\n    expectCode({ ...BASE, ...overrides }, 'INVALID_DATE');\n  });\n\n  it('rejects an unparseable createdAt and names the value', () => {\n    const error = expectCode({ ...BASE, createdAt: 'yesterday' }, 'INVALID_DATE');\n    expect(error.message).toContain('\"yesterday\"');\n  });\n\n  it('accepts a creation time equal to the reference time', () => {\n    expect(normalizeIssue({ ...BASE, createdAt: '2026-06-15T12:00:00Z' }, NOW).ageDays).toBe(0);\n  });\n\n  it('rejects a creation time one millisecond after the reference time', () => {\n    const error = expectCode({ ...BASE, createdAt: '2026-06-15T12:00:00.001Z' }, 'FUTURE_DATE');\n    expect(error.message).toBe(\n      'createdAt 2026-06-15T12:00:00.001Z is later than the reference time 2026-06-15T12:00:00.000Z.',\n    );\n  });\n\n  it('rejects a date-only createdAt that is after the reference time', () => {\n    expectCode({ ...BASE, createdAt: '2026-06-16' }, 'FUTURE_DATE');\n  });\n});\n",
+    "beforeHash": "6f601cb1e71e89d57a3493ab17630fa723f8171f2a63578427cb91c0aa54a7e4",
+    "afterHash": "89369b068d6cefe15d6e0d0391ec58cf77286f16cba7c3bdff9ad37841b10a9d",
+    "pending": false
+  },
+  "vitest": {
+    "argv": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "node_modules/vitest/vitest.mjs",
+      "run",
+      "tests/normalize.test.ts"
+    ],
+    "exitCode": 0,
+    "signal": null,
+    "exitEvent": {
+      "at": "2026-12-19T19:41:19.224Z",
+      "code": 0,
+      "signal": null
+    },
+    "closeEvent": {
+      "at": "2026-12-19T19:41:19.224Z",
+      "code": 0,
+      "signal": null
+    },
+    "drainExpired": false,
+    "stdout": "",
+    "stderr": "",
+    "strykerDone": false
+  },
+  "mutation": {
+    "scan": {
+      "startedAt": "2026-12-19T19:41:19.231Z",
+      "cwd": "D:\\hackathon\\app",
+      "argv": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/@stryker-mutator/core/bin/stryker.js",
+        "run",
+        "D:\\hackathon\\my-night-shift\\runs\\run-eJVxwG\\job-11-stryker-YivbXq\\stryker.json",
+        "--mutate",
+        "src/normalize.ts:43:37-45:3"
+      ],
+      "configPath": "D:\\hackathon\\my-night-shift\\runs\\run-eJVxwG\\job-11-stryker-YivbXq\\stryker.json",
+      "reportPath": "D:\\hackathon\\my-night-shift\\runs\\run-eJVxwG\\job-11-stryker-YivbXq\\mutation.json",
+      "finishedAt": "2026-12-19T19:41:23.809Z",
+      "process": {
+        "argv": [
+          "C:\\Program Files\\nodejs\\node.exe",
+          "node_modules/@stryker-mutator/core/bin/stryker.js",
+          "run",
+          "D:\\hackathon\\my-night-shift\\runs\\run-eJVxwG\\job-11-stryker-YivbXq\\stryker.json",
+          "--mutate",
+          "src/normalize.ts:43:37-45:3"
+        ],
+        "exitCode": 0,
+        "signal": null,
+        "exitEvent": {
+          "at": "2026-12-19T19:41:23.802Z",
+          "code": 0,
+          "signal": null
+        },
+        "closeEvent": {
+          "at": "2026-12-19T19:41:23.805Z",
+          "code": 0,
+          "signal": null
+        },
+        "drainExpired": false,
+        "strykerDone": true
+      },
+      "execution": "exit-confirmed",
+      "processLog": "D:\\hackathon\\my-night-shift\\runs\\run-eJVxwG\\job-11-stryker-YivbXq\\process-output.json",
+      "output": {
+        "entries": [
+          {
+            "event": "output",
+            "at": "2026-12-19T19:41:20.386Z",
+            "stream": "stdout",
+            "text": "\u001b[32m01:11:20 (20612) INFO ProjectReader\u001b[39m Found 1 of 57 file(s) to be mutated.\n"
+          },
+          {
+            "event": "output",
+            "at": "2026-12-19T19:41:20.474Z",
+            "stream": "stdout",
+            "text": "\u001b[32m01:11:20 (20612) INFO Instrumenter\u001b[39m Instrumented 1 source file(s) with 3 mutant(s)\n"
+          },
+          {
+            "event": "output",
+            "at": "2026-12-19T19:41:20.625Z",
+            "stream": "stdout",
+            "text": "\u001b[32m01:11:20 (20612) INFO ConcurrencyTokenProvider\u001b[39m Creating 2 test runner process(es).\n"
+          },
+          {
+            "event": "output",
+            "at": "2026-12-19T19:41:21.591Z",
+            "stream": "stdout",
+            "text": "\u001b[32m01:11:21 (20612) INFO BroadcastReporter\u001b[39m Detected that current console does not support the \"progress\" reporter, downgrading to \"progress-append-only\" reporter\n"
+          },
+          {
+            "event": "output",
+            "at": "2026-12-19T19:41:23.163Z",
+            "stream": "stdout",
+            "text": "\u001b[32m01:11:23 (20612) INFO DryRunExecutor\u001b[39m Starting initial test run (vitest test runner with \"perTest\" coverage analysis). This may take a while.\n"
+          },
+          {
+            "event": "output",
+            "at": "2026-12-19T19:41:23.491Z",
+            "stream": "stdout",
+            "text": "\u001b[32m01:11:23 (20612) INFO DryRunExecutor\u001b[39m Initial test run succeeded. Ran 219 tests in 0 seconds (net 28.605400000000373 ms, overhead 287.3945999999996 ms).\n"
+          },
+          {
+            "event": "output",
+            "at": "2026-12-19T19:41:23.662Z",
+            "stream": "stdout",
+            "text": "\r\n"
+          },
+          {
+            "event": "output",
+            "at": "2026-12-19T19:41:23.664Z",
+            "stream": "stdout",
+            "text": "--------------|------------------|----------|-----------|------------|----------|----------|\r\n              | % Mutation score |          |           |            |          |          |\r\nFile          |  total | covered | # killed | # timeout | # survived | # no cov | # errors |\r\n--------------|--------|---------|----------|-----------|------------|----------|----------|\r\nAll files     | 100.00 |  100.00 |        3 |         0 |          0 |        0 |        0 |\r\n normalize.ts | 100.00 |  100.00 |        3 |         0 |          0 |        0 |        0 |\r\n--------------|--------|---------|----------|-----------|------------|----------|----------|\r\n"
+          },
+          {
+            "event": "output",
+            "at": "2026-12-19T19:41:23.664Z",
+            "stream": "stdout",
+            "text": "\u001b[32m01:11:23 (20612) INFO JsonReporter\u001b[39m Your report can be found at: file:///D:/hackathon/my-night-shift/runs/run-eJVxwG/job-11-stryker-YivbXq/mutation.json\n"
+          },
+          {
+            "event": "output",
+            "at": "2026-12-19T19:41:23.665Z",
+            "stream": "stdout",
+            "text": "\u001b[32m01:11:23 (20612) INFO MutationTestExecutor\u001b[39m Done in 3 seconds.\n"
+          },
+          {
+            "event": "exit",
+            "at": "2026-12-19T19:41:23.802Z",
+            "code": 0,
+            "signal": null
+          },
+          {
+            "event": "close",
+            "at": "2026-12-19T19:41:23.805Z",
+            "code": 0,
+            "signal": null
+          }
+        ],
+        "truncated": false
+      },
+      "reportSha256": "d09010d5f22cb81e7347cd97749dba1392d5104a988e9fb09ccad18eabf0ae32",
+      "counts": {
+        "Killed": 3,
+        "Survived": 0,
+        "NoCoverage": 0,
+        "Timeout": 0,
+        "CompileError": 0,
+        "RuntimeError": 0,
+        "Ignored": 0
+      }
+    },
+    "status": "Killed",
+    "observed": "Killed",
+    "testIds": [
+      "215"
+    ]
+  },
+  "outcome": "kill-confirmed"
+}

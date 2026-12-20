@@ -1,0 +1,72 @@
+{
+  "version": 3,
+  "updatedAt": "2026-12-19T18:40:17.945Z",
+  "stages": [
+    {
+      "stage": "selected",
+      "at": "2026-12-19T18:39:45.440Z"
+    },
+    {
+      "stage": "round-1-model-dispatch-reserved",
+      "at": "2026-12-19T18:39:45.446Z"
+    },
+    {
+      "stage": "turn-1-designer-response-saved",
+      "at": "2026-12-19T18:40:00.143Z"
+    },
+    {
+      "stage": "round-1-review-dispatch-reserved",
+      "at": "2026-12-19T18:40:00.157Z"
+    },
+    {
+      "stage": "turn-1-review-decision-saved",
+      "at": "2026-12-19T18:40:17.937Z"
+    },
+    {
+      "stage": "cannot-kill-candidate",
+      "at": "2026-12-19T18:40:17.945Z"
+    }
+  ],
+  "target": {
+    "file": "src/dates.ts",
+    "location": {
+      "end": {
+        "column": 32,
+        "line": 80
+      },
+      "start": {
+        "column": 29,
+        "line": 80
+      }
+    },
+    "mutatorName": "StringLiteral",
+    "replacement": "\"\""
+  },
+  "testFile": "tests/dates.test.ts",
+  "inputs": {
+    "source": "fe6f37016c8ec74e868eb0a668b39421489c2e377199ea1274e273cace3f75ad",
+    "baseline": "b195de6f4f936909e789601a5169e79827a0bb21b24cbd728dedafeb3835f2d8",
+    "test": "4a6fded1864236d51adcd20c19ee8b01d5cf111735848d39475a65adb40a4547"
+  },
+  "rounds": [
+    {
+      "requestStartedAt": "2026-12-19T18:39:45.446Z",
+      "cannotKill": {
+        "kind": "cannot-kill",
+        "file": "src/dates.ts",
+        "line": 80,
+        "reason": "The mutated comparison is false for every matched input, but the fallback still yields the original result: for `Z` and bare dates, `sign` defaults to `+` and both offset fields default to `00`, so `offsetMs` is 0; numeric-offset inputs already use the fallback and are unchanged. Rejected inputs never reach this line, so calls through the allowed symbols cannot distinguish the behaviors."
+      },
+      "responseSavedAt": "2026-12-19T18:40:00.143Z",
+      "reviewRequestStartedAt": "2026-12-19T18:40:00.157Z",
+      "review": {
+        "decision": "accept",
+        "reason": "Accept as a candidate for human review: for `Z` and bare dates, the fallback defaults to `+`, `00`, and `00`, still yielding zero; numeric offsets already use that branch, and invalid inputs throw earlier. No distinguishing restricted test is apparent."
+      },
+      "decisionSavedAt": "2026-12-19T18:40:17.937Z"
+    }
+  ],
+  "reviewPath": "accepted-first-try",
+  "acceptedTurn": 1,
+  "outcome": "cannot-kill-candidate"
+}
