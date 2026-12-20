@@ -1,0 +1,32 @@
+name: SonarQube Cloud
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    name: SonarQube Cloud scan upload
+    # Fork PRs do not get SONAR_TOKEN. A skipped job is not a quality-gate pass.
+    # Fork analysis and required checks are Goal 2 work.
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code with full history
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Upload static analysis
+        uses: SonarSource/sonarqube-scan-action@v8.5.1
+        with:
+          args: -Dsonar.scanner.autoconfig.enabled=false
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
