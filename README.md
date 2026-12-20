@@ -39,4 +39,7 @@ These checks do not launch Stryker or send to Discord. See the [crew operating m
 
 - **TODO:** Add the public SonarQube project link.
 - **TODO:** Add the demo video link.
-- **TODO:** Add a license file once the license is chosen.
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
