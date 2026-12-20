@@ -4,19 +4,25 @@ Rule-based issue triage. It takes an issue (title, description, labels, creation
 returns a suggested priority (`low`, `medium`, `high`, `critical`) together with a plain-language
 explanation of every rule that fired.
 
-The library has no runtime dependencies. TypeScript, Vitest and the Node type definitions are
-dev dependencies.
+The library has no runtime dependencies. This existing application and its tests are the target for [Test Gap Night Crew](../README.md); the crew proposes regression tests, not application code. See the [crew guide](../my-night-shift/README.md) for its separate runner and receipts.
 
 ## Quick start
 
-```sh
-npm install
-npm test              # runs the Vitest suite once
-npm run build         # compiles src/ to dist/
-npm run triage -- examples/issues.json --now 2026-12-17T12:00:00Z
+Run from `D:\hackathon\app` in Windows Command Prompt. Use Node.js 24 LTS, or another version supported by the package (`^22.12.0 || ^24.0.0 || >=26.0.0`).
+
+```bat
+npm.cmd ci
+npm.cmd run typecheck
+npm.cmd run build
+npm.cmd test
+npm.cmd run triage -- examples\issues.json --now 2026-12-17T12:00:00Z
 ```
 
-Requires Node 22.12+, 24, or 26+ (`^22.12.0 || ^24.0.0 || >=26.0.0`, the range Vitest 5 supports).
+To run the app's standalone mutation scan from the same directory:
+
+```bat
+.\node_modules\.bin\stryker.cmd run
+```
 
 ## Library
 
@@ -179,11 +185,11 @@ the library result plus `index` and `title`, and each entry in `errors` has `ind
 
 | Command | What it does |
 | --- | --- |
-| `npm test` | Runs the Vitest suite once. |
-| `npm run test:watch` | Runs Vitest in watch mode. |
-| `npm run typecheck` | `tsc --noEmit` over `src` and `tests`. |
-| `npm run build` | Emits `dist/` (JavaScript, declarations, source maps). |
-| `npm run triage -- <file>` | Runs the built CLI. |
+| `npm.cmd test` | Runs the Vitest suite once. |
+| `npm.cmd run test:watch` | Runs Vitest in watch mode. |
+| `npm.cmd run typecheck` | `tsc --noEmit` over `src` and `tests`. |
+| `npm.cmd run build` | Emits `dist/` (JavaScript, declarations, source maps). |
+| `npm.cmd run triage -- <file>` | Runs the built CLI. |
 
 ## Layout
 
@@ -200,6 +206,12 @@ src/
 tests/                 one test file per source module
 examples/              sample input files
 ```
+
+## Mutation testing and reports
+
+[`src/`](src/) contains the implementation; [`tests/`](tests/) contains the Vitest suite. The standalone [`stryker.config.json`](stryker.config.json) uses the Vitest runner and per-test coverage. It reports progress and results in the terminal and generates JSON and HTML under `reports/mutation/`. Those app reports are generated working outputs, not currently tracked evidence. `dist/`, `coverage/`, and `.stryker-tmp/` are local outputs and are ignored.
+
+Crew runs use a [separate Stryker configuration](../my-night-shift/stryker.config.json) and save run-specific receipts outside the app. The [archived six-hour report](../old_runs/run-ZruoG2/morning-report.v5.md) is tracked evidence; rerunning the standalone scan does not update it.
 
 ## Notes
 
