@@ -9,9 +9,11 @@
 - The **Omega report writer**, when a request slot is available, selects short, validated annotations from code-verified facts. It cannot set counts or verdicts, write files, or add links. Without valid commentary, the runner generates the report itself.
 - The **Node runner** ([`quickstart.ts`](quickstart.ts)) schedules jobs, accounts for model requests, validates responses, writes checkpoints, applies permitted test additions, and runs Vitest and Stryker locally. The queue supplies its task instructions at runtime using the [designer](omega.agent.json) and [reviewer](omega.test-reviewer.agent.json) specs. The agents do not run shell commands or edit files.
 
-## Setup (Windows Command Prompt)
+## Setup
 
-Use Node.js 24 LTS. Install dependencies in both projects from the repository root:
+Use Node.js 24 LTS. The examples use Windows Command Prompt syntax. On macOS or Linux, use `npm` instead of `npm.cmd` and `cd ../my-night-shift` instead of `cd ..\my-night-shift`.
+
+Install dependencies in both projects from the repository root:
 
 ```bat
 cd app
@@ -21,7 +23,7 @@ npm.cmd ci
 npm.cmd run typecheck
 ```
 
-Run crew commands below from `D:\hackathon\my-night-shift`. The no-model checks and rehearsal below do not require `.env`. For live operation, use [`.env.example`](.env.example) as a template for a private, ignored `.env` in this directory. Configure `NIGHT_CREW_MODEL`, `NIGHT_CREW_MODEL_BASE_URL`, and `OMEGA_MODEL_API_KEY` if the provider requires authentication. Set `MODEL_CALLS` to override the run's model request budget, and set `DISCORD_WEBHOOK_URL` only if delivery is intended. Keep credentials and webhook details out of Git, screenshots, and pasted logs.
+Run the crew commands below from `my-night-shift/`, relative to the repository root. The no-model checks and rehearsal below do not require `.env`. For live operation, use [`.env.example`](.env.example) as a template for a private, ignored `.env` in this directory. Configure `NIGHT_CREW_MODEL`, `NIGHT_CREW_MODEL_BASE_URL`, and `OMEGA_MODEL_API_KEY` if the provider requires authentication. Set `MODEL_CALLS` to override the run's model request budget, and set `DISCORD_WEBHOOK_URL` only if delivery is intended. Keep credentials and webhook details out of Git, screenshots, and pasted logs.
 
 ## No-model checks and rehearsal
 

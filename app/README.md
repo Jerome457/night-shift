@@ -8,7 +8,7 @@ The library has no runtime dependencies. This existing application and its tests
 
 ## Quick start
 
-Run from `D:\hackathon\app` in Windows Command Prompt. Use Node.js 24 LTS, or another version supported by the package (`^22.12.0 || ^24.0.0 || >=26.0.0`).
+From the repository root, run `cd app` and use that directory for the commands below. Use Node.js 24 LTS, or another version supported by the package (`^22.12.0 || ^24.0.0 || >=26.0.0`). The examples use Windows Command Prompt syntax. On macOS or Linux, use `npm` instead of `npm.cmd` and `examples/issues.json` instead of `examples\issues.json`.
 
 ```bat
 npm.cmd ci
@@ -23,6 +23,8 @@ To run the app's standalone mutation scan from the same directory:
 ```bat
 .\node_modules\.bin\stryker.cmd run
 ```
+
+On macOS or Linux, run `./node_modules/.bin/stryker run`.
 
 ## Library
 

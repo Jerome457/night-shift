@@ -1,5 +1,7 @@
 # Test Gap Night Crew
 
+[![Quality gate status](https://sonarcloud.io/api/project_badges/measure?project=Jerome457_night-shift&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=Jerome457_night-shift)
+
 Test Gap Night Crew uses mutation testing to find gaps in an existing test suite. An Omega designer proposes a regression test and an Omega reviewer evaluates it; the local runner checks the test against the original code with Vitest, then uses focused Stryker to verify whether the new test kills the selected mutant.
 
 | Project | Role |
@@ -37,7 +39,6 @@ These checks do not launch Stryker or send to Discord. See the [crew operating m
 
 ## Submission links
 
-- **TODO:** Add the public SonarQube project link.
 - **TODO:** Add the demo video link.
 
 ## License
