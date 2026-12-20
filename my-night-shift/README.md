@@ -114,4 +114,18 @@ For a bounded check with no agents, `npm.cmd start -- --check-mutation-evidence`
 
 Set `MODEL_CALLS` in the environment or `.env` for `--shift` and `--queue-job`. It defaults to `24`; use `0` to skip model jobs. The budget is shared across passes. A turn starts only when two slots remain; a resumed turn with a saved designer response can use its remaining reviewer slot. The run records the cap, durable reservations, and requests handed to fetch. A reservation with an uncertain outcome still counts and is never replayed. A continuation cannot raise the saved cap.
 
-Each job allows up to five designer/reviewer turns. Rejections feed the next turn; five rejections end the job with `turn-limit-reached`. A reviewer-approved `cannot-kill-candidate` leaves tests untouched and is only a lead for human review, not proof of equivalence. Only a kill attributed by focused Stryker is recorded as `kill-confirmed`.
+Each job allows up to five calls per agent. Rejections feed the next turn; a received but invalid response can consume a turn and trigger another within the cap. Uncertain calls are never replayed. Accepted cannot-kill explanations are tagged `possibly-unkillable`, `gave-up`, or `unclear`; none proves equivalence. Only a human can confirm **Unkillable**. Only a kill attributed by focused Stryker is recorded as `kill-confirmed`.
+
+### Selection and exclusions
+
+The six-hour scheduler offers 24 serial passes, every 15 minutes from hour zero. Overlap, exhausted job budget, and no eligible target each close a pass without stopping heartbeats. Queue empty is not the same as zero Stryker survivors. The shift still waits for its six-hour duration and continuity check.
+
+Eligible survivors rank block statements first, then conditionals/operators, other mutators, and string literals. File path, range, mutator, and replacement break ties. If an eligible file differs from the previously selected one, the best target from a different file takes precedence. String literals remain eligible.
+
+The queue uses file, range, mutator, and replacement—not Stryker IDs—to match history. Every attempted identity is excluded in the same shift, including continuations. Across shifts, a structured `gave-up` can get one fresh attempt if it is still `Survived` on the startup baseline. Confirmed kills, `possibly-unkillable`, `unclear`, old unclassified attempts, and other attempted outcomes stay excluded by default. A changed source hash or stale surviving identity is reported for review, not accepted as proof. Old records are never rewritten or categorized by reading their prose.
+
+To review an exclusion, read its checkpoint and associated mutation and verification receipts. To clear an exclusion for a later shift without editing history, create or maintain `queue-exclusion-clearances.json` in the crew root: a JSON array of exact checkpoint paths such as `"runs/run-example/job-1.json"` (forward slashes). Clear each matching checkpoint you intend to override. This does not clear a same-shift exclusion or override the requirement for a current surviving mutant. Record any human equivalence decision separately; clearance itself does not establish equivalence.
+
+### Morning report
+
+A full production shift holds one request slot for a separate report-writing agent when the budget is nonzero. Counts and verdicts come from code; the agent can select short, checked annotations anchored to facts, not supply numerical claims or links. The report call is counted, uses its own checkpoint, and does not change the recorded shift end or continuity. An unavailable or invalid response yields a labelled code-generated report. No end score is shown without a verified fresh full scan. `npm.cmd start -- --render-morning-report run-eJVxwG` produces a new historical Markdown report without a model call; it refuses to overwrite the derived file. `--check-shift-policies` and `--check-morning-report` exercise the no-model fixtures.
