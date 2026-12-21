@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "id": "70819ed7-48de-4bf2-b5b4-953122cefab7",
+  "passId": "c999c84e-c57b-4416-bb55-e22a23084c50",
+  "checkpoint": "job-1.json",
+  "target": {
+    "file": "src/normalize.ts",
+    "location": {
+      "end": {
+        "column": 4,
+        "line": 45
+      },
+      "start": {
+        "column": 38,
+        "line": 43
+      }
+    },
+    "mutatorName": "BlockStatement",
+    "replacement": "{}"
+  },
+  "testFile": "app/tests/normalize.test.ts",
+  "acceptedTurn": 1,
+  "proposal": {
+    "path": "tests/normalize.test.ts",
+    "name": "rejects a numeric createdAt with the type-specific message",
+    "symbol": "normalizeIssue",
+    "invoke": "call",
+    "args": [
+      {
+        "value": {
+          "title": "Update the footer year",
+          "createdAt": 42
+        }
+      },
+      {
+        "date": "2026-06-15T12:00:00Z"
+      }
+    ],
+    "assertion": {
+      "kind": "throws",
+      "path": [
+        "message"
+      ],
+      "expected": "createdAt must be an ISO-8601 date or date-time string."
+    }
+  },
+  "review": {
+    "decision": "accept",
+    "reason": "The original gives numeric createdAt the exact type-specific message. The existing numeric case checks only INVALID_DATE, so this message assertion adds coverage that distinguishes removal of the guard."
+  },
+  "reviewedEditSha256": "1bbe0173c7ab0101b04d9fa2dfd0a1ee3580c3c4d0f9f542c5412a39ba51cd96",
+  "appendedTest": "\n\nit(\"night-crew: rejects a numeric createdAt with the type-specific message\", async () => {\n  let didThrow = false;\n  let error: unknown;\n  try { await normalizeIssue(JSON.parse(\"{\\\"title\\\":\\\"Update the footer year\\\",\\\"createdAt\\\":42}\"), new Date(\"2026-06-15T12:00:00Z\")); } catch (caught) { didThrow = true; error = caught; }\n  expect(didThrow).toBe(true);\n  expect((error as any)?.[\"message\"]).toEqual(JSON.parse(\"\\\"createdAt must be an ISO-8601 date or date-time string.\\\"\"));\n});\n",
+  "inputs": {
+    "source": "12bc04857e8c3a945524afea2cdcb1ba4b0e86876d89fb44ad48e9fc818436d9",
+    "baseline": "06e9e4dacbefdd0763b3369b4eaf7585e5769a21404c5caa0188a16480bfd1f8",
+    "test": "6f601cb1e71e89d57a3493ab17630fa723f8171f2a63578427cb91c0aa54a7e4"
+  },
+  "afterHash": "2489660e46a15562268229f3afea51f7ff350ed2f912c67259ea65e8425e9f94"
+}
