@@ -1,8 +1,19 @@
 import assert from "node:assert/strict";
-import { runCrewAutomation, type AutomationHead } from "../crew-automation.js";
+import { publishCrewPr, runCrewAutomation, type AutomationHead } from "../crew-automation.js";
 
 const initial: AutomationHead = { number: 12, branch: "crew/run-fixture", sha: "a".repeat(40) };
 const next = "b".repeat(40);
+const publication: string[] = [];
+assert.deepEqual(await publishCrewPr(async () => { publication.push("commit"); return initial.sha; },
+  async (sha) => { publication.push(`push:${sha}`); },
+  async (sha) => { publication.push(`open:${sha}`); return initial.number; }), { sha: initial.sha, number: initial.number });
+assert.deepEqual(publication, ["commit", `push:${initial.sha}`, `open:${initial.sha}`]);
+await assert.rejects(publishCrewPr(async () => { throw new Error("unverified job"); },
+  async () => assert.fail("no push"), async () => assert.fail("no dispatch")), /unverified job/);
+await assert.rejects(publishCrewPr(async () => initial.sha,
+  async () => { throw new Error("uncertain push"); }, async () => assert.fail("no dispatch")), /uncertain push/);
+console.log("Initial PR publication fixture passed: exact SHA, commit before push before open, and no dispatch on failure.");
+
 const calls: string[] = [];
 const result = await runCrewAutomation(initial, {
   assess: async (head) => { calls.push(`assess:${head.sha}`); return head.sha === initial.sha ? "reject" : "pass"; },

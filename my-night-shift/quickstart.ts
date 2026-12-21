@@ -26,7 +26,7 @@ import reviewerJson from "./omega.test-reviewer.agent.json" with { type: "json" 
 import reliabilityJson from "./omega.sonar-reliability.agent.json" with { type: "json" };
 import { assessCrewHead, collectCrewEvidence, evidenceClient } from "./sonar-checker.js";
 import { reserveSonarCorrection } from "./sonar-revision.js";
-import { runCrewAutomation } from "./crew-automation.js";
+import { publishCrewPr, runCrewAutomation } from "./crew-automation.js";
 import { deliverDiscordReport, DiscordDeliveryError, readDiscordReport } from "./discord-delivery.js";
 
 function agentSpec(spec: typeof agentJson): AgentSpec {
@@ -4680,9 +4680,9 @@ async function checkDiscordDelivery(): Promise<void> {
   } finally { rmSync(scratch, { recursive: true }); }
 }
 
-async function reserveCrewPr(runName: string, filename: string, prepare = false): Promise<void> {
+async function reserveCrewPr(runName: string, filename: string, prepare = false): Promise<string | undefined> {
   if (!/^job-(?:[1-9]|1[0-9]|2[0-4])\.json$/.test(filename)) throw new Error("Invalid publication checkpoint name.");
-  await withQueueLock(async () => {
+  return withQueueLock(async () => {
     const checkpoint = join(shiftDirectory(runName), filename);
     const job = JSON.parse(readBoundedArtifact(checkpoint).toString("utf8")) as QueueJob;
     const evidence = cooperativeJobEvidence(checkpoint);
@@ -4738,7 +4738,8 @@ async function reserveCrewPr(runName: string, filename: string, prepare = false)
     };
     if (prepare) {
       const receipt = preparePublicationCommit(cwd, directory, input);
-      console.log(`Prepared ${receipt.branch}: ${filename} committed as ${receipt.commitSha} (parent ${receipt.previousSha}). No push or PR was attempted.`);
+      console.log(`Prepared ${receipt.branch}: ${filename} committed as ${receipt.commitSha} (parent ${receipt.previousSha}).`);
+      return receipt.commitSha;
     } else {
       const { reservation } = reservePublication(directory, input);
       console.log(`Saved local PR reservation: ${reservation}. No commit, push, or PR was attempted.`);
@@ -5006,7 +5007,7 @@ async function pushCrewBranch(runId: string, sha: string): Promise<void> {
     if (head.status !== 0 || head.stdout.toString().trim() !== sha) throw new Error("Crew branch head changed before push.");
     const reservation = join(directory, `push-${sha}.json`);
     writeNewFile(reservation, JSON.stringify({ version: 1, branch, sha, state: "reserved", reservedAt: now() }, null, 2) + "\n");
-    const result = spawnSync("git", ["push", "origin", `refs/heads/${branch}`], { cwd, stdio: ["ignore", "ignore", "ignore"], timeout: 120_000, windowsHide: true });
+    const result = spawnSync("git", ["push", "origin", `${sha}:refs/heads/${branch}`], { cwd, stdio: ["ignore", "ignore", "ignore"], timeout: 120_000, windowsHide: true });
     const confirmed = result.status === 0 && !result.error && result.signal === null;
     writeNewFile(join(directory, `push-${sha}.receipt.json`), JSON.stringify({ branch, sha, status: confirmed ? "confirmed" : "uncertain",
       exitCode: result.status, signal: result.signal, recordedAt: now() }, null, 2) + "\n");
@@ -5138,6 +5139,23 @@ async function main(args: string[]): Promise<void> {
   if (args[0] === "--check-crew-pr") {
     if (args.length !== 4) throw new Error("Usage: --check-crew-pr RUN_ID PR_NUMBER HEAD_SHA");
     await checkCrewPr(args[1]!, args[2]!, args[3]!);
+    return;
+  }
+  if (args[0] === "--publish-crew-pr") {
+    if (args.length !== 3) throw new Error("Usage: --publish-crew-pr RUN_ID JOB.json");
+    const [, runId, filename] = args as [string, string, string];
+    const envFile = join(root, ".env");
+    if (existsSync(envFile)) loadEnvFile(envFile);
+    if (!process.env.CREW_GITHUB_ACTIONS_TOKEN) throw new Error("Set CREW_GITHUB_ACTIONS_TOKEN before publishing.");
+    const remote = spawnSync("git", ["remote", "get-url", "--push", "--all", "origin"], {
+      cwd: resolve(root, ".."), encoding: "utf8", stdio: ["ignore", "pipe", "ignore"],
+    });
+    if (remote.status !== 0 || !/^(?:https:\/\/github\.com\/|git@github\.com:|ssh:\/\/git@github\.com\/)Jerome457\/night-shift(?:\.git)?$/i.test(remote.stdout.trim())) {
+      throw new Error("Publication requires a single origin push URL for Jerome457/night-shift.");
+    }
+    const { sha, number } = await publishCrewPr(async () => (await reserveCrewPr(runId, filename, true)) ?? "",
+      (head) => pushCrewBranch(runId, head), (head) => dispatchCrewPr(runId, head));
+    console.log(`PR for ${sha}: https://github.com/Jerome457/night-shift/pull/${number}`);
     return;
   }
   if (args[0] === "--reserve-crew-pr" || args[0] === "--prepare-crew-pr") {

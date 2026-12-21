@@ -10,6 +10,16 @@ export type AutomationOperations = {
   dispatch(head: AutomationHead): Promise<number>;
 };
 
+export async function publishCrewPr(prepare: () => Promise<string>, push: (sha: string) => Promise<void>,
+  dispatch: (sha: string) => Promise<number>) {
+  const sha = await prepare();
+  if (!/^[a-f0-9]{40}$/.test(sha)) throw new Error("Publication did not produce a commit SHA");
+  await push(sha);
+  const number = await dispatch(sha);
+  if (!Number.isSafeInteger(number) || number < 1) throw new Error("PR dispatch did not identify the run PR");
+  return { sha, number };
+}
+
 // Every operation is durable in the live adapter. An exception stops the loop;
 // no operation is retried here, and a new SHA always gets a fresh assessment.
 export async function runCrewAutomation(initial: AutomationHead, ops: AutomationOperations, maxRevisions = 2) {
