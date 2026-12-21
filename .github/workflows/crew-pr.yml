@@ -1,0 +1,41 @@
+name: Open verified crew PR
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: Pushed crew/run-* branch from the latest local job receipt
+        required: true
+        type: string
+      head_sha:
+        description: Exact commit SHA from the local commit receipt
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: crew-pr-${{ inputs.branch }}
+  cancel-in-progress: false
+
+jobs:
+  open:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/github-script@v8
+        env:
+          CREW_BRANCH: ${{ inputs.branch }}
+          CREW_HEAD_SHA: ${{ inputs.head_sha }}
+        with:
+          script: |
+            const open = require('./.github/scripts/open-crew-pr.cjs');
+            const result = await open(github.rest, context.repo, process.env.CREW_BRANCH, process.env.CREW_HEAD_SHA);
+            core.notice(`${result.created ? 'Opened' : 'Existing'} PR #${result.number}; Sonar gate not assessed.`);
+            await core.summary.addRaw(`PR #${result.number}\n\nRequested head: \`${process.env.CREW_HEAD_SHA}\`\n\nSonar gate: pending independent assessment.`).write();

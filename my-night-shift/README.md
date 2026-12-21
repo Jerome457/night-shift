@@ -79,6 +79,45 @@ Replace uppercase arguments with the run folder name and the relevant filename. 
 
 To stop, use Ctrl+C in each window. If you can, let an active worker finish first. A published but unclaimed request can be picked up by a restarted worker before the original deadline. A confirmed successful receipt can proceed to verification only if no verification reservation was made. A claim with no confirmed receipt, an uncertain model dispatch, a partial publication, an interrupted mutation scan, or a reserved but unfinished verification needs human inspection. Do not delete claims or reservations to force a replay. After the deadline, an unresolved shift request is not automatically recovered; inspect its evidence. A late completion cannot qualify the original shift for delivery.
 
+## Publish verified changes on one branch per run
+
+`npm.cmd start -- --reserve-crew-pr RUN_ID JOB.json` checks a terminal Tirion handoff with attributed focused Stryker evidence. It compares the exact reviewed test edit against the current run branch tip, or locally fetched `origin/main` for the first job and refuses unrelated tracked or unignored untracked changes (saved run artifacts are excluded). Fetch current `main` independently before using it. A differing base or checkout byte representation fails closed. The command writes `.omega/pr-publications/<run-id>/job-N.json` before any future publication action. An existing file, even a partial one, is spent: inspect it rather than removing it to retry. This command does not create a branch, commit, push, or open a PR.
+
+To prepare the local branch and commit in one step, use `npm.cmd start -- --prepare-crew-pr RUN_ID JOB.json` **instead of** `--reserve-crew-pr`. It reserves first, uses a private Git index, and saves `job-N.json.commit.json` with the previous and new SHA. Prepare jobs in slot order before unrelated edits accumulate. Later jobs can append to the same test or a different test; a changed `origin/main`, unexpected branch tip, or incomplete receipt blocks further preparation. It does not switch branches, stage into your index, or contact GitHub. An interrupted attempt requires inspection. Git can push the prepared branch, but cannot open a GitHub PR; use the GitHub web UI or a separately authorized Actions publisher for that step.
+
+Before the first live run, merge the **Open verified crew PR** workflow and its helper into `main`. In **Settings → Actions → General → Workflow permissions**, enable **Allow GitHub Actions to create and approve pull requests** (an organization policy may restrict it). The opening job uses the built-in `GITHUB_TOKEN` with **Contents: read** and **Pull requests: write**. It does not approve or merge anything and needs no personal token.
+
+Push only the prepared `crew/<run-id>` branch (normal fast-forward pushes only) using Git, then dispatch **Open verified crew PR** from `main` in the Actions UI with the branch and exact commit SHA from the receipt. It uses only code from `main`, checks a linear series on current `main` with one append-only test change per commit, and reuses the run’s PR as its head advances. Each assessment applies only to its exact PR head SHA; another commit makes a previous pass stale. This is a remote scope check, not independent proof of local Tirion or Stryker evidence. If the request outcome is uncertain, check the branch and existing PRs before taking further action. A `GITHUB_TOKEN`-created PR may require manual approval before its Sonar workflow runs. Until the exact PR head receives a verified quality-gate result, treat it as **pending**, even if the PR opened successfully. Do not bypass the required SonarCloud check.
+
+## Assess a crew PR head
+
+After the run ends and the latest prepared commit is pushed and has an open PR, use `npm.cmd start -- --check-crew-pr RUN_ID PR_NUMBER HEAD_SHA`. The command reconciles the saved publication receipt, GitHub’s current PR and successful `sonar.yml` run, and SonarQube Cloud’s PR revision and gate conditions. An upload is not a gate pass. Missing PR association, an unavailable revision, or evidence changing during the check leaves the head unresolved. Gate findings are the failing conditions and their values and thresholds, not a guessed list of source-level issues.
+
+Public reads can be anonymous. If needed, provide `CREW_GITHUB_READ_TOKEN` with **Pull requests: read** and **Actions: read**, and `CREW_SONAR_READ_TOKEN` with SonarQube Cloud **Browse** access. Keep values private. The separate Omega spec uses the existing `NIGHT_CREW_MODEL`, `NIGHT_CREW_MODEL_BASE_URL`, and provider authentication. The checker spends at most one request per head out of the completed run’s remaining `MODEL_CALLS` budget; uncertain reservations are never replayed.
+
+The supplemental report lives in `.omega/pr-publications/<run-id>/sonar/`: per PR and SHA, the request, structured response, and assessment separate upload, completed analysis, gate, findings, and checker decision. It does not change the saved morning report. Treat a saved pass as evidence for that SHA only, never as merge authorization or an assessment of a later head.
+
+## Run an accepted Sonar correction
+
+After `--propose-crew-correction RUN_ID PR_NUMBER HEAD_SHA` saves an accepted packet, run `npm.cmd start -- --tirion-correction-worker RUN_ID HEAD_SHA` from a separate Command Prompt outside Tirion. Then run `npm.cmd start -- --verify-crew-correction RUN_ID HEAD_SHA`. Both confirm the rejected PR head before proceeding. Start with a checkout matching that published head, including its original test bytes. A spent claim or interrupted verification requires human inspection, not a retry. Evidence stays under `.omega/pr-publications/<run-id>/corrections/`; the original shift report is untouched. Correction publication is not yet supported.
+
+## Run the automated PR revision loop
+
+After the first verified job has been prepared and pushed, start the loop from a separate Command Prompt outside Tirion:
+
+```bat
+cd /d D:\hackathon\my-night-shift
+npm.cmd start -- --advance-crew-pr RUN_ID PR_NUMBER HEAD_SHA
+```
+
+The loop assesses the exact PR head, sends a rejection through designer and reviewer, runs the external correction worker and independent verification, prepares a correction commit on the same `crew/<run-id>` branch, pushes with a normal fast-forward push, and dispatches the existing PR opener from `main`. It then assesses only the new head. At most two revisions are attempted. A pass means **ready for human review**, never automatic approval or merge. Pending evidence, an uncertain reservation, a failed review, or an exhausted budget stops the loop without replay.
+
+When the loop records a result for a run with a completed morning report, it writes `morning-report.pr-<starting-head-sha>.json` and `.md` beside the originals. These copies include the PR link, published correction SHAs, and Sonar gate status for the exact head recorded at the end of the loop. The original six-hour reports and detailed correction evidence stay separate and unchanged. If the loop is interrupted before recording a result, it does not produce a PR report snapshot.
+
+Set `CREW_GITHUB_ACTIONS_TOKEN` for the workflow-dispatch step; it needs **Actions: write** and **Contents: read** on this repository. The PR opener still uses the built-in workflow token and requires the repository’s **Allow GitHub Actions to create and approve pull requests** setting. Keep this token private and do not reuse `SONAR_TOKEN`. The workflow and helper must already exist on `main`. A confirmed dispatch is receipted; if the process stops before the PR is discovered, a later invocation performs read-only discovery rather than dispatching again.
+
+For a manual correction, the connected steps are `--propose-crew-correction RUN_ID PR_NUMBER HEAD_SHA`, `--tirion-correction-worker RUN_ID HEAD_SHA`, `--verify-crew-correction RUN_ID HEAD_SHA`, and `--prepare-crew-correction RUN_ID HEAD_SHA`. The last command creates only a local commit; it does not push or open a PR.
+
 ## Read the evidence
 
 | Artifact in `runs/run-*/` | What it records |
