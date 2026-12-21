@@ -1,0 +1,1 @@
+Appended exactly `appendedTest` to `app/tests/normalize.test.ts`, preserving the existing bytes and line endings. The edit preview matched the packet’s `afterHash`. No other files were edited, no tests or shell commands were run, and no credentials were read.
