@@ -13,6 +13,12 @@ try {
     if (scenario === "rate-limit") throw new Error("fixture 429");
     if (path.includes("/pulls/")) return { number: scenario === "wrong-pr" ? 8 : 7, state: "open", base: { ref: "main", repo },
       head: { ref: head.branch, repo, sha: scenario === "changed-head" && ++reads > 1 ? "b".repeat(40) : head.sha } };
+    if (path.includes("/crew-pr.yml/")) return { workflow_runs: scenario.startsWith("dispatch-") ? [{
+      event: "workflow_dispatch", head_branch: "main", path: ".github/workflows/crew-pr.yml",
+      display_title: `Crew PR ${head.branch} @ ${scenario === "dispatch-wrong-sha" ? "b".repeat(40) : head.sha}`,
+      status: "completed", conclusion: scenario === "dispatch-failed" ? "failure" : "success",
+    }] : [] };
+    if (scenario.startsWith("dispatch-")) return { total_count: 0, workflow_runs: [] };
     return { total_count: 1, workflow_runs: [{ event: "pull_request", head_sha: head.sha, head_branch: head.branch,
       path: ".github/workflows/sonar.yml", status: scenario === "pending" ? "queued" : "completed", conclusion: "success",
       pull_requests: [{ number: 7, head: { sha: head.sha }, base: { ref: "main" } }] }] };
@@ -41,6 +47,9 @@ try {
     assert.equal((await assessCrewHead(join(dir, scenario), head, 1, collect, async () => assert.fail("unexpected model call"), context)).decision,
       "unresolved", scenario);
   }
+  scenario = "dispatch-pass";
+  assert.equal((await collect()).gate, "pass");
+  for (scenario of ["dispatch-wrong-sha", "dispatch-failed"]) assert.equal((await collect()).gate, "pending", scenario);
   scenario = "pass";
   const crash = join(dir, "crash");
   await assert.rejects(assessCrewHead(crash, head, 1, collect, async () => { throw new Error("fixture interruption"); }, context), /interruption/);

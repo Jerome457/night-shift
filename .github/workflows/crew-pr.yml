@@ -1,4 +1,5 @@
 name: Open verified crew PR
+run-name: Crew PR ${{ inputs.branch }} @ ${{ inputs.head_sha }}
 
 on:
   workflow_dispatch:
@@ -22,6 +23,8 @@ jobs:
   open:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    outputs:
+      pr_number: ${{ steps.open.outputs.pr_number }}
     permissions:
       contents: read
       pull-requests: write
@@ -30,6 +33,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: actions/github-script@v8
+        id: open
         env:
           CREW_BRANCH: ${{ inputs.branch }}
           CREW_HEAD_SHA: ${{ inputs.head_sha }}
@@ -37,5 +41,29 @@ jobs:
           script: |
             const open = require('./.github/scripts/open-crew-pr.cjs');
             const result = await open(github.rest, context.repo, process.env.CREW_BRANCH, process.env.CREW_HEAD_SHA);
+            core.setOutput('pr_number', result.number);
             core.notice(`${result.created ? 'Opened' : 'Existing'} PR #${result.number}; Sonar gate not assessed.`);
             await core.summary.addRaw(`PR #${result.number}\n\nRequested head: \`${process.env.CREW_HEAD_SHA}\`\n\nSonar gate: pending independent assessment.`).write();
+
+  sonar:
+    needs: open
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.head_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Upload exact PR head to SonarQube Cloud
+        uses: SonarSource/sonarqube-scan-action@v8.5.1
+        with:
+          args: >-
+            -Dsonar.scanner.autoconfig.enabled=false
+            -Dsonar.pullrequest.key=${{ needs.open.outputs.pr_number }}
+            -Dsonar.pullrequest.branch=${{ inputs.branch }}
+            -Dsonar.pullrequest.base=main
+            -Dsonar.scm.revision=${{ inputs.head_sha }}
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

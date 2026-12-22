@@ -52,8 +52,17 @@ export async function collectCrewEvidence(head: CrewHead, github: JsonGet, sonar
     const matches = runs.workflow_runs?.filter((run) => run.event === "pull_request" && run.head_sha === head.sha &&
       run.head_branch === head.branch && run.path === ".github/workflows/sonar.yml" &&
       run.pull_requests?.some((pr) => pr.number === head.number && pr.head?.sha === head.sha && pr.base?.ref === "main"));
-    if (runs.total_count !== runs.workflow_runs?.length || matches?.length !== 1 || matches[0]?.status !== "completed" ||
-        matches[0].conclusion !== "success") return unresolved("scan-upload-not-confirmed");
+    const legacyUpload = runs.total_count === runs.workflow_runs?.length && matches?.length === 1 &&
+      matches[0]?.status === "completed" && matches[0].conclusion === "success";
+    if (!legacyUpload) {
+      // Dispatch runs execute trusted main code; their GitHub head_sha is main, not the scanned PR SHA.
+      const opened = await github(`/repos/${repository}/actions/workflows/crew-pr.yml/runs?event=workflow_dispatch&branch=main&per_page=100`) as {
+        workflow_runs?: { event?: string; head_branch?: string; path?: string; status?: string; conclusion?: string; display_title?: string }[];
+      };
+      if (!opened.workflow_runs?.some((run) => run.event === "workflow_dispatch" && run.head_branch === "main" &&
+          run.path === ".github/workflows/crew-pr.yml" && run.display_title === `Crew PR ${head.branch} @ ${head.sha}` &&
+          run.status === "completed" && run.conclusion === "success")) return unresolved("scan-upload-not-confirmed");
+    }
     upload = "success";
     const first = await sonarPr();
     if (!first) return unresolved("missing-or-stale-sonar-pr-analysis");
