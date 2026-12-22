@@ -139,3 +139,12 @@ describe('normalizeIssue', () => {
     expectCode({ ...BASE, createdAt: '2026-06-16' }, 'FUTURE_DATE');
   });
 });
+
+
+it("night-crew: rejects a numeric createdAt with the type-specific error message", async () => {
+  let didThrow = false;
+  let error: unknown;
+  try { await normalizeIssue(JSON.parse("{\"title\":\"Update the footer year\",\"createdAt\":0}"), new Date("2026-06-15T12:00:00.000Z")); } catch (caught) { didThrow = true; error = caught; }
+  expect(didThrow).toBe(true);
+  expect((error as any)?.["message"]).toEqual(JSON.parse("\"createdAt must be an ISO-8601 date or date-time string.\""));
+});
