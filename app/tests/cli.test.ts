@@ -435,3 +435,12 @@ it("night-crew: preserves a byte-order mark inside a JSON string", async () => {
   const actual = await parseIssuesDocument(JSON.parse("\"[\\\"﻿\\\"]\""));
   expect((actual as any)).toEqual(JSON.parse("[\"﻿\"]"));
 });
+
+
+it("night-crew: sets the CliUsageError name on argument parsing failures", async () => {
+  let didThrow = false;
+  let error: unknown;
+  try { await parseArgs(JSON.parse("[]")); } catch (caught) { didThrow = true; error = caught; }
+  expect(didThrow).toBe(true);
+  expect((error as any)?.["name"]).toEqual(JSON.parse("\"CliUsageError\""));
+});
