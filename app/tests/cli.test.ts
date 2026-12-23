@@ -429,3 +429,9 @@ it("night-crew: rejects a whitespace-only stale-days value", async () => {
   expect(didThrow).toBe(true);
   expect((error as any)?.["message"]).toEqual(JSON.parse("\"--stale-days must be a number of days that is zero or more, got \\\" \\\".\""));
 });
+
+
+it("night-crew: preserves a byte-order mark inside a JSON string", async () => {
+  const actual = await parseIssuesDocument(JSON.parse("\"[\\\"﻿\\\"]\""));
+  expect((actual as any)).toEqual(JSON.parse("[\"﻿\"]"));
+});
