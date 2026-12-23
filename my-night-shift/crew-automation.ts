@@ -20,6 +20,23 @@ export async function publishCrewPr(prepare: () => Promise<string>, push: (sha: 
   return { sha, number };
 }
 
+export async function finishShiftPublication(sha: string, push: (sha: string) => Promise<void>,
+  dispatch: (sha: string) => Promise<number>, advance: (sha: string, number: number) => Promise<void>) {
+  const published = await publishCrewPr(async () => sha, push, dispatch);
+  await advance(published.sha, published.number);
+}
+
+export async function waitForCrewAssessment(assess: () => Promise<AutomationDecision>,
+  wait: () => Promise<void>, timeoutMs: number, clock = Date.now): Promise<AutomationDecision> {
+  const deadline = clock() + timeoutMs;
+  for (;;) {
+    const decision = await assess();
+    if (decision !== "unresolved") return decision;
+    if (clock() >= deadline) return "unresolved";
+    await wait();
+  }
+}
+
 // Every operation is durable in the live adapter. An exception stops the loop;
 // no operation is retried here, and a new SHA always gets a fresh assessment.
 export async function runCrewAutomation(initial: AutomationHead, ops: AutomationOperations, maxRevisions = 2) {

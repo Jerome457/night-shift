@@ -26,7 +26,7 @@ import reviewerJson from "./omega.test-reviewer.agent.json" with { type: "json" 
 import reliabilityJson from "./omega.sonar-reliability.agent.json" with { type: "json" };
 import { assessCrewHead, collectCrewEvidence, evidenceClient } from "./sonar-checker.js";
 import { reserveSonarCorrection } from "./sonar-revision.js";
-import { publishCrewPr, runCrewAutomation } from "./crew-automation.js";
+import { finishShiftPublication, publishCrewPr, runCrewAutomation, waitForCrewAssessment } from "./crew-automation.js";
 import { deliverDiscordReport, DiscordDeliveryError, readDiscordReport } from "./discord-delivery.js";
 
 function agentSpec(spec: typeof agentJson): AgentSpec {
@@ -1938,7 +1938,7 @@ function inspectRun(dir: string): void {
   if (!logPresent || unreadableLogLines || missing.length) process.exitCode = 1;
 }
 
-function queueBudget(append: AppendEvent, previous: ShiftEvent[] = [], configured?: number, leaveReport = false) {
+function queueBudget(append: AppendEvent, previous: ShiftEvent[] = [], configured?: number, leaveReport = false, publicationReserve = 0) {
   // A continuation cannot raise its saved cap. With no override, use the saved cap as-is.
   const saved = previous.reduce<number | undefined>((cap, entry) => entry.modelBudget
     ? Math.min(cap ?? entry.modelBudget.limit, entry.modelBudget.limit) : cap, undefined);
@@ -1948,7 +1948,7 @@ function queueBudget(append: AppendEvent, previous: ShiftEvent[] = [], configure
   const count = (name: string) => records.filter(({ event }) => event === name).length;
   const stats = () => ({ limit, allocated: count("job-budget-reserved") * agentsPerJob,
     reserved: count("model-dispatch-reserved"), dispatched: count("model-dispatched") });
-  const jobLimit = Math.max(0, limit - Number(leaveReport && limit > 0));
+  const jobLimit = Math.max(0, limit - Number(leaveReport && limit > 0) - publicationReserve);
   const room = () => stats().reserved <= jobLimit - agentsPerJob;
   const roundRecords = (pass: Pass, round: number) => records.filter((entry) =>
     entry.checkpoint === pass.checkpoint && (entry.round ?? 1) === round);
@@ -2131,7 +2131,7 @@ function eventAppender(fd: number, runId: string, anchor: number, afterSave: (en
   };
 }
 
-type ShiftPlan = { startedAt: string; baselineOwner: string; previous?: string; cooperative?: true };
+type ShiftPlan = { startedAt: string; baselineOwner: string; previous?: string; cooperative?: true; publish?: true };
 
 function shiftDirectory(name: string): string {
   if (!/^run-[\w-]+$/.test(name)) throw new Error("Invalid shift run name.");
@@ -2262,7 +2262,8 @@ function cooperativeShiftValid(events: ShiftEvent[], start: ShiftEvent, end: Shi
     continuousShift(events, start, end);
 }
 
-async function runCooperativeShift(resumeName?: string, modelCalls?: number): Promise<void> {
+async function runCooperativeShift(resumeName?: string, modelCalls?: number, publish = false): Promise<void> {
+  if (publish) requireCrewPublicationSetup();
   const history = resumeName ? shiftHistory(resumeName) : undefined;
   const previous = history?.events ?? [];
   if (history) {
@@ -2275,12 +2276,13 @@ async function runCooperativeShift(resumeName?: string, modelCalls?: number): Pr
   if (Date.now() >= deadline || Date.now() < Date.parse(startedAt)) throw new UnsafeQueueState("Shift is outside its original time window.");
   mkdirSync(shifts, { recursive: true });
   const dir = mkdtempSync(join(shifts, "run-"));
-  const plan: ShiftPlan = { startedAt, baselineOwner: history?.plan.baselineOwner ?? basename(dir), previous: resumeName, cooperative: true };
+  const plan: ShiftPlan = { startedAt, baselineOwner: history?.plan.baselineOwner ?? basename(dir), previous: resumeName, cooperative: true, publish: publish ? true : undefined };
   writeNewFile(join(dir, "shift-plan.json"), JSON.stringify(plan) + "\n");
   const logPath = join(dir, "events.jsonl"), fd = openSync(logPath, "ax");
   const anchor = performance.now(), runId = randomUUID();
   const append = eventAppender(fd, runId, anchor, terminalProgress(console.log));
-  const budget = queueBudget(append, previous, modelCalls, false);
+  const budget = queueBudget(append, previous, modelCalls, false, publish ? 7 : 0);
+  let publicationHead: string | undefined;
   const readEvents = () => read(logPath).trimEnd().split("\n").map((line) => JSON.parse(line) as ShiftEvent);
   const checkpoints = () => [...previous, ...readEvents()].filter((entry) => entry.event === "slot-started" && entry.checkpoint);
   const checkJobs = (cutoff = Infinity) => checkpoints().map((entry) => {
@@ -2296,13 +2298,17 @@ async function runCooperativeShift(resumeName?: string, modelCalls?: number): Pr
   let startup: MutationScan | undefined;
   let halt: string | undefined;
   const observed = new Set<string>();
-  const observeHandoff = (elapsed: () => number) => {
+  const observeHandoff = async (elapsed: () => number) => {
     if (!pending) return true;
     const handoff = cooperativeJobEvidence(pending, deadline);
     if (handoff.state === "blocked") throw new UnsafeQueueState("Uncertain handoff; inspect saved evidence.");
     if (handoff.state === "pending") return false;
     if (handoff.state !== "verified" && handoff.state !== "failed") throw new UnsafeQueueState("Conflicting handoff state.");
     if (elapsed() >= 6 * hour) return false;
+    if (publish && handoff.state === "verified") {
+      if (handoff.outcome !== "kill-confirmed") throw new UnsafeQueueState("Unpublishable test retained; inspect shift evidence.");
+      publicationHead = await reserveCrewPr(basename(dir), basename(pending), true, true);
+    }
     append("handoff-terminal-observed", { checkpoint: pending, handoffId: handoff.handoffId, result: handoff.state === "failed" ? "failed" :
       handoff.outcome === "kill-confirmed" ? "kill-confirmed" : "test-added-vitest-passed" });
     observed.add(pending);
@@ -2326,7 +2332,7 @@ async function runCooperativeShift(resumeName?: string, modelCalls?: number): Pr
       if (halt) return skip(halt);
       try {
         await withQueueLock(async () => {
-          if (!observeHandoff(elapsed)) return skip("Awaiting Tirion worker", "overlap-skipped");
+          if (!await observeHandoff(elapsed)) return skip("Awaiting Tirion worker", "overlap-skipped");
           previouslyDispatchedTargets();
           if (startup && !budget.room()) return skip(modelBudgetSkip, "budget-skipped");
           // Fresh full scan under the same lock as selection, even if an intervening edit was restored.
@@ -2374,7 +2380,7 @@ async function runCooperativeShift(resumeName?: string, modelCalls?: number): Pr
       }
     }, resumeName ? cooperativeResumeSlot(lastSlot, offset, productionInterval) : lastSlot, delay, async () => {
       if (!pending || halt) return;
-      try { await withQueueLock(async () => { observeHandoff(elapsed); }); }
+      try { await withQueueLock(async () => { await observeHandoff(elapsed); }); }
       catch (error) {
         if (!queueLockBusy(error)) {
           halt = "Dispatch halted: handoff evidence needs human inspection.";
@@ -2393,8 +2399,9 @@ async function runCooperativeShift(resumeName?: string, modelCalls?: number): Pr
     append(valid ? "shift-completed" : "shift-incomplete");
     append("model-budget-finished", { modelBudget: budget.stats() });
     await writeCooperativeReport(dir, { runId, start, end, resumeName, startup, jobs, valid, events: [...previous, ...readEvents()],
-      modelBudget: budget.stats(), halt, missing });
+      modelBudget: budget.stats(), halt, missing }, publish);
     if (!valid) process.exitCode = 1;
+    if (publish) await finalizePublishingShift(dir, valid, publicationHead);
   } finally { closeSync(fd); }
 }
 
@@ -2441,17 +2448,21 @@ function renderCooperativeReport(report: CooperativeReport): string {
     ...(report.halt ? [report.halt] : []), ...groups.flatMap(([title, match]) => ["", `## ${title}`, "", ...report.jobs.filter(match).map(jobLine)]), ""].join("\n");
 }
 
-async function writeCooperativeReport(dir: string, report: CooperativeReport): Promise<void> {
+const publicationPendingNote = "\nPR status is not final. See `morning-report.final.md` when finalization finishes.\n";
+
+async function writeCooperativeReport(dir: string, report: CooperativeReport, publish = false): Promise<void> {
   const counts = cooperativeReportFacts(report);
-  writeNewFile(join(dir, "morning-report.json"), JSON.stringify({ mode: "production", cooperative: true, runId: report.runId,
+  writeNewFile(join(dir, "morning-report.json"), JSON.stringify({ mode: "production", cooperative: true, runId: report.runId, runName: basename(dir),
     startedAt: report.start.at, endedAt: report.end.at, elapsedMs: report.end.elapsedMs - report.start.elapsedMs,
     previousRun: report.resumeName, validSixHourShift: report.valid, startupSnapshot: report.startup, endingSnapshot: null,
     jobs: report.jobs, counts, modelBudget: report.modelBudget, heartbeatCount: report.events.filter((entry) => entry.event === "heartbeat").length,
-    halt: report.halt, missingStageEvents: report.missing }, null, 2) + "\n");
+    halt: report.halt, missingStageEvents: report.missing,
+    prPublication: publish ? { state: "awaiting-finalization", report: "morning-report.final.md" } : undefined }, null, 2) + "\n");
   // Cooperative reports are rendered directly from saved facts; no commentary model is needed.
-  writeNewFile(join(dir, "morning-report.md"), renderCooperativeReport(report));
+  const markdown = renderCooperativeReport(report);
+  writeNewFile(join(dir, "morning-report.md"), publish ? markdown + publicationPendingNote : markdown);
   console.log(`Recorded cooperative shift evidence at ${dir}`);
-  await sendCompletedShiftReport(report.valid && !counts.pending && !counts.blocked, dir, basename(dir), process.env.DISCORD_WEBHOOK_URL, fetch);
+  await sendCompletedShiftReport(!publish && report.valid && !counts.pending && !counts.blocked, dir, basename(dir), process.env.DISCORD_WEBHOOK_URL, fetch);
 }
 
 async function runShift(rehearsal: boolean, single = false, resumeName?: string, modelCalls?: number): Promise<void> {
@@ -3319,7 +3330,7 @@ function confirmedCheckExit(receipt: FocusedMutation["scan"]["process"]): boolea
 
 async function verifyBoundedHandoff(runs: string, appRoot: string, lockRoot: string, runName: string, filename: string,
   checks: BoundedChecks, shift = false, alreadyLocked = false,
-  load: typeof validateBoundedHandoff = validateBoundedHandoff, correctionLine?: number): Promise<BoundedVerification> {
+  load: typeof validateBoundedHandoff = validateBoundedHandoff, correctionLine?: number, requireKill = false): Promise<BoundedVerification> {
   const execute = async (): Promise<BoundedVerification> => {
     const handoff = load(runs, appRoot, runName, filename, true, shift);
     const { job, link, original, expected, afterHash, testPath, dir, checkpoint, checkInputs } = handoff;
@@ -3420,6 +3431,7 @@ async function verifyBoundedHandoff(runs: string, appRoot: string, lockRoot: str
       throw new UnsafeQueueState("Focused Stryker did not establish an attributable result; inspect the reservation.");
     }
     focusedEvidence = { status: focused.status, reportSha256: focused.scan.reportSha256, testIds: focused.testIds };
+    if (requireKill && focused.status !== "Killed") return restore();
     return finish(focused.status === "Killed" ? "kill-confirmed" : "test-added-vitest-passed", false);
   };
   return alreadyLocked ? execute() : withQueueLock(execute, lockRoot);
@@ -3508,7 +3520,7 @@ function cooperativeJobEvidence(checkpoint: string, cutoff = Infinity) {
 }
 
 async function processShiftHandoff(checkpoint: string, runs: string, appRoot: string, lockRoot: string,
-  prepare: PrepareWorkerLaunch, checks: BoundedChecks): Promise<boolean> {
+  prepare: PrepareWorkerLaunch, checks: BoundedChecks, requireKill = false): Promise<boolean> {
   const runName = basename(dirname(checkpoint)), filename = basename(checkpoint);
   const job = cooperativeJobEvidence(checkpoint);
   if (!job.handoffId || job.state !== "pending") return false;
@@ -3516,7 +3528,7 @@ async function processShiftHandoff(checkpoint: string, runs: string, appRoot: st
     const receipt = await runTirionWorker(runs, appRoot, lockRoot, runName, filename, prepare, true, true);
     if (receipt.status !== "process-exited") throw new UnsafeQueueState("Shift worker completion is uncertain; inspect the claim and receipt.");
   }
-  await verifyBoundedHandoff(runs, appRoot, lockRoot, runName, filename, checks, true, true);
+  await verifyBoundedHandoff(runs, appRoot, lockRoot, runName, filename, checks, true, true, undefined, undefined, requireKill);
   return true;
 }
 
@@ -3554,7 +3566,7 @@ async function operatorShiftWorker(): Promise<void> {
               if (state !== "pending") continue;
               previouslyDispatchedTargets(checkpoint);
               try {
-                if (await processShiftHandoff(checkpoint, shifts, app, work, prepare, liveBoundedChecks)) {
+                if (await processShiftHandoff(checkpoint, shifts, app, work, prepare, liveBoundedChecks, plan.publish === true)) {
                   console.log(`Saved verification for ${entry.name}/${basename(checkpoint)}.`);
                   return;
                 }
@@ -4462,7 +4474,7 @@ async function checkShiftPolicies(): Promise<void> {
 
 function checkCrewMorningReport(): void {
   const runId = "run-fixture", sha = "a".repeat(40), revision = "b".repeat(40);
-  const original = JSON.stringify({ runId, endedAt: "2026-01-01T00:00:00Z", jobs: [1] });
+  const original = JSON.stringify({ runId: "event-id", runName: runId, endedAt: "2026-01-01T00:00:00Z", jobs: [1] });
   const result = { head: { branch: `crew/${runId}`, sha, number: 7 }, revisions: [revision], recordedAt: "2026-01-01T01:00:00Z" };
   for (const [state, gate] of [["ready-for-human-review", "pass"], ["pending", "unresolved"],
     ["revision-limit", "reject"], ["review-rejected", "reject"]] as const) {
@@ -4473,6 +4485,14 @@ function checkCrewMorningReport(): void {
     for (const text of ["# Shift", `**${gate}**`, sha, revision, saved.prAutomation.prUrl]) assert(report.markdown.includes(text));
   }
   assert.throws(() => crewMorningReport("run-other", original, "# Shift", { ...result, state: "pending" }), UnsafeQueueState);
+  for (const state of ["incomplete-shift", "no-verified-commits", "inspection-required"] as const) {
+    const report = unpublishedMorningReport(original, "# Shift\n", state, state === "inspection-required" ? 7 : undefined);
+    const saved = JSON.parse(report.json);
+    assert.deepEqual(saved.jobs, [1]);
+    assert.equal(saved.prPublication.state, state);
+    assert.equal(report.markdown.includes("Last confirmed PR: [#7]"), state === "inspection-required");
+    assert(!report.markdown.includes("ready-for-human-review"));
+  }
   console.log("Crew morning report fixture passed.");
 }
 
@@ -4571,14 +4591,14 @@ function discordReportSummary(dir: string, runId: string): string {
 }
 
 async function sendCompletedShiftReport(valid: boolean, dir: string, runId: string, webhook: string | undefined,
-  transport: typeof fetch, print: (line: string) => void = console.log): Promise<void> {
+  transport: typeof fetch, print: (line: string) => void = console.log, filename = "morning-report.md"): Promise<void> {
   if (!valid) return;
   if (!webhook) {
     print("Automatic Discord delivery skipped: DISCORD_WEBHOOK_URL is not set.");
     return;
   }
   try {
-    const receipt = await deliverDiscordReport({ dir, runId, filename: "morning-report.md",
+    const receipt = await deliverDiscordReport({ dir, runId, filename,
       summary: discordReportSummary(dir, runId), webhook, mode: "automatic" }, transport);
     print(`Discord delivery confirmed (HTTP ${receipt.httpStatus}, message ID ${receipt.messageId}).`);
   } catch (error) {
@@ -4680,9 +4700,9 @@ async function checkDiscordDelivery(): Promise<void> {
   } finally { rmSync(scratch, { recursive: true }); }
 }
 
-async function reserveCrewPr(runName: string, filename: string, prepare = false): Promise<string | undefined> {
+async function reserveCrewPr(runName: string, filename: string, prepare = false, alreadyLocked = false): Promise<string | undefined> {
   if (!/^job-(?:[1-9]|1[0-9]|2[0-4])\.json$/.test(filename)) throw new Error("Invalid publication checkpoint name.");
-  return withQueueLock(async () => {
+  const reserve = async () => {
     const checkpoint = join(shiftDirectory(runName), filename);
     const job = JSON.parse(readBoundedArtifact(checkpoint).toString("utf8")) as QueueJob;
     const evidence = cooperativeJobEvidence(checkpoint);
@@ -4744,7 +4764,8 @@ async function reserveCrewPr(runName: string, filename: string, prepare = false)
       const { reservation } = reservePublication(directory, input);
       console.log(`Saved local PR reservation: ${reservation}. No commit, push, or PR was attempted.`);
     }
-  });
+  };
+  return alreadyLocked ? reserve() : withQueueLock(reserve);
 }
 
 async function checkCrewPr(runId: string, prArgument: string, commitSha: string): Promise<{ decision: "pass" | "reject" | "unresolved" }> {
@@ -5059,10 +5080,52 @@ async function dispatchCrewPr(runId: string, sha: string): Promise<number> {
   throw new UnsafeQueueState("Workflow dispatched but the exact PR head is not visible; inspect before retrying.");
 }
 
+type ShiftPublicationState = "incomplete-shift" | "no-verified-commits" | "inspection-required";
+
+function unpublishedMorningReport(original: string, markdown: string, state: ShiftPublicationState, prNumber?: number) {
+  const message = {
+    "incomplete-shift": "The shift did not complete safely. No automatic publication was attempted.",
+    "no-verified-commits": "No verified commits qualified for automatic publication.",
+    "inspection-required": "Publication or assessment could not be confirmed. Inspect the saved receipts and GitHub before retrying. Do not merge based on this report.",
+  }[state];
+  const prUrl = prNumber === undefined ? undefined : `https://github.com/Jerome457/night-shift/pull/${prNumber}`;
+  return { json: JSON.stringify({ ...JSON.parse(original), prPublication: { state, prNumber, prUrl } }, null, 2) + "\n",
+    markdown: `${markdown.trimEnd()}\n\n## PR automation\n\n${message}\n${prUrl ? `\nLast confirmed PR: [#${prNumber}](${prUrl}).\n` : ""}` };
+}
+
+async function finalizePublishingShift(dir: string, valid: boolean, head?: string): Promise<void> {
+  const runName = basename(dir);
+  const original = readBoundedArtifact(join(dir, "morning-report.json")).toString("utf8");
+  const markdown = readBoundedArtifact(join(dir, "morning-report.md")).toString("utf8").replace(publicationPendingNote, "");
+  let report: { json: string; markdown: string };
+  let prNumber: number | undefined;
+  if (!valid || !head) {
+    report = unpublishedMorningReport(original, markdown, valid ? "no-verified-commits" : "incomplete-shift");
+  } else {
+    try {
+      let outcome: Awaited<ReturnType<typeof advanceCrewPr>> | undefined;
+      await finishShiftPublication(head, (sha) => pushCrewBranch(runName, sha), (sha) => dispatchCrewPr(runName, sha),
+        async (sha, number) => {
+          prNumber = number;
+          outcome = await advanceCrewPr(runName, String(number), sha, true);
+        });
+      if (!outcome) throw new UnsafeQueueState("Missing automation outcome.");
+      report = crewMorningReport(runName, original, markdown, outcome);
+    } catch {
+      process.exitCode = 1;
+      report = unpublishedMorningReport(original, markdown, "inspection-required", prNumber);
+    }
+  }
+  writeNewFile(join(dir, "morning-report.final.json"), report.json);
+  writeNewFile(join(dir, "morning-report.final.md"), report.markdown);
+  console.log(`Final morning report: ${join(dir, "morning-report.final.md")}`);
+  await sendCompletedShiftReport(valid, dir, runName, process.env.DISCORD_WEBHOOK_URL, fetch, console.log, "morning-report.final.md");
+}
+
 function crewMorningReport(runId: string, original: string, markdown: string,
   result: Awaited<ReturnType<typeof runCrewAutomation>> & { recordedAt: string }) {
   const shift = JSON.parse(original);
-  if (shift.runId !== runId || !shift.endedAt || result.head.branch !== `crew/${runId}`) {
+  if ((shift.runName ?? shift.runId) !== runId || !shift.endedAt || result.head.branch !== `crew/${runId}`) {
     throw new UnsafeQueueState("Morning report and PR automation result do not identify the same completed run.");
   }
   const sonarGate = result.state === "ready-for-human-review" ? "pass" : result.state === "pending" ? "unresolved" : "reject";
@@ -5072,11 +5135,13 @@ function crewMorningReport(runId: string, original: string, markdown: string,
     `- Sonar gate at recorded head \`${result.head.sha}\`: **${sonarGate}**`,
     `- Automation outcome: ${result.state}`, `- Recorded at: ${result.recordedAt}`,
     `- Published correction revisions: ${result.revisions.length ? result.revisions.map((sha) => `\`${sha}\``).join(", ") : "none"}`,
-    "", "This is not a live gate check. Review and merge remain human actions.", ""];
+    "", sonarGate === "pass" ? "Ready for human review. Verify the current head before merging." : "Not ready to merge based on this result.",
+    "This is a saved result, not a live gate check.", ""];
+  if (shift.prPublication?.state === "awaiting-finalization") delete shift.prPublication;
   return { json: JSON.stringify({ ...shift, prAutomation }, null, 2) + "\n", markdown: markdown.trimEnd() + "\n\n" + lines.join("\n") };
 }
 
-async function advanceCrewPr(runId: string, pr: string, sha: string): Promise<void> {
+async function advanceCrewPr(runId: string, pr: string, sha: string, waitForGate = false) {
   if (!process.stdin.isTTY || !process.stdout.isTTY || process.env.TIRION_SESSION_ID) {
     throw new UnsafeQueueState("Run crew automation from a separate Command Prompt, not inside Tirion.");
   }
@@ -5087,7 +5152,10 @@ async function advanceCrewPr(runId: string, pr: string, sha: string): Promise<vo
   const envFile = join(root, ".env");
   if (existsSync(envFile)) loadEnvFile(envFile);
   const result = await runCrewAutomation({ number, branch: `crew/${runId}`, sha }, {
-    assess: async (head) => (await checkCrewPr(runId, String(head.number), head.sha)).decision,
+    assess: async (head) => {
+      const assess = async () => (await checkCrewPr(runId, String(head.number), head.sha)).decision;
+      return waitForGate ? waitForCrewAssessment(assess, () => delay(30_000), 15 * 60_000) : assess();
+    },
     propose: async (head) => (await proposeCrewCorrection(runId, String(head.number), head.sha)).decision,
     work: async (head) => { await executeCorrection(runId, head.sha, false); },
     verify: async (head) => { await executeCorrection(runId, head.sha, true); },
@@ -5103,7 +5171,7 @@ async function advanceCrewPr(runId: string, pr: string, sha: string): Promise<vo
     const original = join(dir, "morning-report.json"), markdown = join(dir, "morning-report.md");
     if (existsSync(original) && existsSync(markdown)) {
       const report = crewMorningReport(runId, readBoundedArtifact(original).toString("utf8"),
-        readBoundedArtifact(markdown).toString("utf8"), recorded);
+        readBoundedArtifact(markdown).toString("utf8").replace(publicationPendingNote, ""), recorded);
       const stem = join(dir, `morning-report.pr-${sha}`);
       writeNewFile(`${stem}.json`, report.json);
       writeNewFile(`${stem}.md`, report.markdown);
@@ -5112,6 +5180,17 @@ async function advanceCrewPr(runId: string, pr: string, sha: string): Promise<vo
   }
   console.log(`Crew automation: ${result.state}; PR #${result.head.number} head ${result.head.sha}. Human review and merge are still required.`);
   if (result.state !== "ready-for-human-review") process.exitCode = 1;
+  return recorded;
+}
+
+function requireCrewPublicationSetup(): void {
+  if (!process.env.CREW_GITHUB_ACTIONS_TOKEN) throw new Error("Set CREW_GITHUB_ACTIONS_TOKEN before publishing.");
+  const remote = spawnSync("git", ["remote", "get-url", "--push", "--all", "origin"], {
+    cwd: resolve(root, ".."), encoding: "utf8", stdio: ["ignore", "pipe", "ignore"],
+  });
+  if (remote.status !== 0 || !/^(?:https:\/\/github\.com\/|git@github\.com:|ssh:\/\/git@github\.com\/)Jerome457\/night-shift(?:\.git)?$/i.test(remote.stdout.trim())) {
+    throw new Error("Publication requires a single origin push URL for Jerome457/night-shift.");
+  }
 }
 
 async function main(args: string[]): Promise<void> {
@@ -5146,13 +5225,7 @@ async function main(args: string[]): Promise<void> {
     const [, runId, filename] = args as [string, string, string];
     const envFile = join(root, ".env");
     if (existsSync(envFile)) loadEnvFile(envFile);
-    if (!process.env.CREW_GITHUB_ACTIONS_TOKEN) throw new Error("Set CREW_GITHUB_ACTIONS_TOKEN before publishing.");
-    const remote = spawnSync("git", ["remote", "get-url", "--push", "--all", "origin"], {
-      cwd: resolve(root, ".."), encoding: "utf8", stdio: ["ignore", "pipe", "ignore"],
-    });
-    if (remote.status !== 0 || !/^(?:https:\/\/github\.com\/|git@github\.com:|ssh:\/\/git@github\.com\/)Jerome457\/night-shift(?:\.git)?$/i.test(remote.stdout.trim())) {
-      throw new Error("Publication requires a single origin push URL for Jerome457/night-shift.");
-    }
+    requireCrewPublicationSetup();
     const { sha, number } = await publishCrewPr(async () => (await reserveCrewPr(runId, filename, true)) ?? "",
       (head) => pushCrewBranch(runId, head), (head) => dispatchCrewPr(runId, head));
     console.log(`PR for ${sha}: https://github.com/Jerome457/night-shift/pull/${number}`);
@@ -5196,7 +5269,8 @@ async function main(args: string[]): Promise<void> {
     const shiftDir = shiftDirectory(args[1]!);
     if (shiftPlan(shiftDir).cooperative) {
       // Cooperative reports already contain independently checked evidence; do not rerender them with legacy rules.
-      console.log(readBoundedArtifact(join(shiftDir, "morning-report.md")).toString("utf8"));
+      const final = join(shiftDir, "morning-report.final.md");
+      console.log(readBoundedArtifact(existsSync(final) ? final : join(shiftDir, "morning-report.md")).toString("utf8"));
       return;
     }
     const { dir, markdown } = savedMorningReport(args[1]!);
@@ -5299,7 +5373,8 @@ async function main(args: string[]): Promise<void> {
     await runShift(true, false, undefined, parseModelCalls(process.env.MODEL_CALLS));
     return;
   }
-  const shift = args.length === 1 && args[0] === "--shift";
+  const publishShift = args.length === 2 && args[0] === "--shift" && args[1] === "--publish";
+  const shift = publishShift || (args.length === 1 && args[0] === "--shift");
   const resumeShift = args.length === 2 && args[0] === "--resume-shift" ? args[1] : undefined;
   const single = args.length === 1 && args[0] === "--queue-job";
   const resumeQueue = args.length === 3 && args[0] === "--resume-queue-job";
@@ -5315,7 +5390,10 @@ async function main(args: string[]): Promise<void> {
   const modelCalls = process.env.MODEL_CALLS === undefined ? undefined : legacyModelLimit;
 
   if (shift || resumeShift) {
-    await withQueueLock(() => runCooperativeShift(resumeShift, modelCalls), work, "shift-owner.sqlite");
+    if (publishShift && (!process.stdin.isTTY || !process.stdout.isTTY || process.env.TIRION_SESSION_ID)) {
+      throw new UnsafeQueueState("Start the publishing shift from a separate Command Prompt, not inside Tirion.");
+    }
+    await withQueueLock(() => runCooperativeShift(resumeShift, modelCalls, publishShift), work, "shift-owner.sqlite");
     return;
   }
   await withQueueLock(() => withQueueLock(async () => {

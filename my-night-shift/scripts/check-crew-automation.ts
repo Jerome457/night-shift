@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { publishCrewPr, runCrewAutomation, type AutomationHead } from "../crew-automation.js";
+import { finishShiftPublication, publishCrewPr, runCrewAutomation, waitForCrewAssessment, type AutomationHead } from "../crew-automation.js";
 
 const initial: AutomationHead = { number: 12, branch: "crew/run-fixture", sha: "a".repeat(40) };
 const next = "b".repeat(40);
@@ -13,6 +13,19 @@ await assert.rejects(publishCrewPr(async () => { throw new Error("unverified job
 await assert.rejects(publishCrewPr(async () => initial.sha,
   async () => { throw new Error("uncertain push"); }, async () => assert.fail("no dispatch")), /uncertain push/);
 console.log("Initial PR publication fixture passed: exact SHA, commit before push before open, and no dispatch on failure.");
+
+const shiftCalls: string[] = [];
+await finishShiftPublication(initial.sha, async (sha) => { shiftCalls.push(`push:${sha}`); },
+  async (sha) => { shiftCalls.push(`open:${sha}`); return initial.number; },
+  async (sha, number) => { shiftCalls.push(`advance:${sha}:${number}`); });
+assert.deepEqual(shiftCalls, [`push:${initial.sha}`, `open:${initial.sha}`, `advance:${initial.sha}:${initial.number}`]);
+await assert.rejects(finishShiftPublication(initial.sha, async () => {}, async () => { throw new Error("uncertain dispatch"); },
+  async () => assert.fail("no assessment after uncertain dispatch")), /uncertain dispatch/);
+let time = 0;
+assert.equal(await waitForCrewAssessment(async () => time < 2 ? "unresolved" : "pass", async () => { time++; }, 3, () => time), "pass");
+assert.equal(await waitForCrewAssessment(async () => "unresolved", async () => { time++; }, 3, () => time), "unresolved");
+assert.equal(time, 5);
+console.log("Shift finalization fixture passed: push → open → advance, uncertain dispatch, and bounded gate polling.");
 
 const calls: string[] = [];
 const result = await runCrewAutomation(initial, {
