@@ -630,3 +630,9 @@ describe('triageIssues', () => {
     expect(results.map((result) => result.ageDays)).toEqual([3, 3]);
   });
 });
+
+
+it("night-crew: keeps the first label when priority labels have equal floors", async () => {
+  const actual = await triageIssue(JSON.parse("{\"title\":\"Update the footer year\",\"createdAt\":\"2026-06-15T09:00:00Z\",\"labels\":[\"p0\",\"blocker\"]}"), JSON.parse("{\"now\":\"2026-06-15T12:00:00Z\"}"));
+  expect((actual as any)?.["reasons"]).toEqual(JSON.parse("[\"No impact signals found (score 0); defaulting to low.\",\"Priority label \\\"p0\\\" sets a floor of critical.\"]"));
+});
