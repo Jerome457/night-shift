@@ -636,3 +636,9 @@ it("night-crew: keeps the first label when priority labels have equal floors", a
   const actual = await triageIssue(JSON.parse("{\"title\":\"Update the footer year\",\"createdAt\":\"2026-06-15T09:00:00Z\",\"labels\":[\"p0\",\"blocker\"]}"), JSON.parse("{\"now\":\"2026-06-15T12:00:00Z\"}"));
   expect((actual as any)?.["reasons"]).toEqual(JSON.parse("[\"No impact signals found (score 0); defaulting to low.\",\"Priority label \\\"p0\\\" sets a floor of critical.\"]"));
 });
+
+
+it("night-crew: does not report a priority floor equal to the current band", async () => {
+  const actual = await triageIssue(JSON.parse("{\"title\":\"Cannot save\",\"createdAt\":\"2026-06-15T09:00:00Z\",\"labels\":[\"p2\"]}"), JSON.parse("{\"now\":\"2026-06-15T12:00:00Z\"}"));
+  expect((actual as any)?.["reasons"]).toEqual(JSON.parse("[\"Blocking failure (\\\"cannot\\\" in title) adds 2.\",\"Score 2 is in the medium band (medium from 2, high from 3, critical from 5).\"]"));
+});
