@@ -414,3 +414,9 @@ it("night-crew: accepts an explicit text format", async () => {
   const actual = await parseArgs(JSON.parse("[\"issues.json\",\"--format\",\"text\"]"));
   expect((actual as any)?.["format"]).toEqual(JSON.parse("\"text\""));
 });
+
+
+it("night-crew: accepts zero as the stale-days boundary", async () => {
+  const actual = await parseArgs(JSON.parse("[\"issues.json\",\"--stale-days\",\"0\"]"));
+  expect((actual as any)?.["staleDays"]).toEqual(JSON.parse("0"));
+});
