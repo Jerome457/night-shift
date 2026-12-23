@@ -172,3 +172,9 @@ describe('ageInDays', () => {
     expect(ageInDays(start, new Date(start.getTime() + 2 * MS_PER_DAY - 1))).toBe(1);
   });
 });
+
+
+it("night-crew: sets the TriageError name", async () => {
+  const actual = await new TriageError(JSON.parse("\"INVALID_DATE\""), JSON.parse("\"Invalid date\""));
+  expect((actual as any)?.["name"]).toEqual(JSON.parse("\"TriageError\""));
+});
