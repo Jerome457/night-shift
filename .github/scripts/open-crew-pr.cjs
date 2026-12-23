@@ -10,10 +10,11 @@ module.exports = async function openCrewPr(api, repo, branch, sha) {
   if (await ref(branch) !== sha) throw new Error('Crew head changed');
   const { data: comparison } = await api.repos.compareCommitsWithBasehead({ ...repo, basehead: `${base}...${sha}` });
   const commits = comparison.commits;
-  if (comparison.status !== 'ahead' || comparison.behind_by !== 0 || !commits.length || commits.length > 24 ||
+  if (comparison.status !== 'ahead' || comparison.behind_by !== 0 || !commits.length || commits.length > 72 ||
       comparison.ahead_by !== commits.length || commits.at(-1).sha !== sha) throw new Error('Unexpected crew history');
   let parent = base;
-  let previousParent = base;
+  let correctionBase = base;
+  let correctionPath;
   for (const commit of commits) {
     if (!shaPattern.test(commit.sha) || commit.parents.length !== 1 || commit.parents[0].sha !== parent) throw new Error('Unexpected crew history');
     const { data: step } = await api.repos.getCommit({ ...repo, ref: commit.sha });
@@ -39,7 +40,8 @@ module.exports = async function openCrewPr(api, repo, branch, sha) {
     const packet = /^Crew-Packet-Sha256: ([a-f0-9]{64})$/m.exec(message);
     const beforeHash = /^Crew-Before-Sha256: ([a-f0-9]{64})$/m.exec(message);
     const afterHash = /^Crew-After-Sha256: ([a-f0-9]{64})$/m.exec(message);
-    const prefix = await blob(previousParent);
+    if (file.filename !== correctionPath) throw new Error('Correction must target the latest appended test');
+    const prefix = await blob(correctionBase);
     if (correction[1] !== parent || !packet || beforeHash?.[1] !== digest(before) || afterHash?.[1] !== digest(after) ||
         !before.subarray(0, prefix.length).equals(prefix) || !after.subarray(0, prefix.length).equals(prefix) || before.equals(after)) {
       throw new Error('Correction evidence or scope mismatch');
@@ -50,8 +52,9 @@ module.exports = async function openCrewPr(api, repo, branch, sha) {
         !/^\r?\n\r?\nit\("night-crew: [^\r\n]+\r?\n/.test(suffix) || !/\r?\n\}\);\r?\n$/.test(suffix)) {
       throw new Error('Expected an appended Night Crew test');
     }
+    correctionBase = parent;
+    correctionPath = file.filename;
   }
-    previousParent = parent;
     parent = commit.sha;
   }
 

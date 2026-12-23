@@ -70,7 +70,7 @@ Never commit or share token values, webhook URLs, or your `.env` file.
 npm.cmd run shift:publish
 ```
 
-The worker and scheduler run as separate processes but print to the same terminal. Keep it open; after the shift finishes, close it to stop the background worker before launching another shift. Passes are scheduled every 15 minutes, not immediately after a job finishes. PR and SonarQube finalization can continue after the six-hour mark.
+The worker and scheduler run as separate processes but print to the same terminal. Keep it open; after the shift finishes, close it to stop the background worker before launching another shift. Passes are scheduled every 15 minutes, not immediately after a job finishes. The first verified test change opens the run PR. Later verified jobs add one commit each to that branch, only after the previous head or its reviewed correction passes SonarQube. In-flight gate polling and correction verification can continue after the six-hour mark.
 
 ### 4. Read or archive the results
 
