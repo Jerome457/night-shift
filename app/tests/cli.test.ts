@@ -408,3 +408,9 @@ Issue #2: Issue must be an object.
     expect(stderr).toBe('options.now must be a Date or a valid ISO-8601 string.\n');
   });
 });
+
+
+it("night-crew: accepts an explicit text format", async () => {
+  const actual = await parseArgs(JSON.parse("[\"issues.json\",\"--format\",\"text\"]"));
+  expect((actual as any)?.["format"]).toEqual(JSON.parse("\"text\""));
+});
