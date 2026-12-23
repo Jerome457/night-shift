@@ -1,0 +1,1 @@
+Appended the supplied test to `app/tests/cli.test.ts`. No tests were run.

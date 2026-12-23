@@ -1,0 +1,75 @@
+{
+  "version": 4,
+  "updatedAt": "2026-12-23T17:29:14.574Z",
+  "stages": [
+    {
+      "stage": "selected",
+      "at": "2026-12-23T17:27:36.519Z"
+    },
+    {
+      "stage": "round-1-model-dispatch-reserved",
+      "at": "2026-12-23T17:27:36.538Z"
+    },
+    {
+      "stage": "turn-1-designer-response-saved",
+      "at": "2026-12-23T17:28:59.656Z"
+    },
+    {
+      "stage": "round-1-review-dispatch-reserved",
+      "at": "2026-12-23T17:28:59.672Z"
+    },
+    {
+      "stage": "turn-1-review-decision-saved",
+      "at": "2026-12-23T17:29:14.567Z"
+    },
+    {
+      "stage": "cannot-kill-candidate",
+      "at": "2026-12-23T17:29:14.574Z"
+    }
+  ],
+  "target": {
+    "file": "src/triage.ts",
+    "location": {
+      "end": {
+        "column": 57,
+        "line": 126
+      },
+      "start": {
+        "column": 38,
+        "line": 126
+      }
+    },
+    "mutatorName": "ConditionalExpression",
+    "replacement": "false"
+  },
+  "testFile": "tests/triage.test.ts",
+  "inputs": {
+    "source": "699e7e50b5d25413dad5e659f1c7222a543ee94a26c18db85e8032683eb78742",
+    "baseline": "6aa2b4fd0e3f0413261ea487aeb6af97f90a61480720640e3c03384f8c631e71",
+    "test": "2eaf8502667901ff3319d805a57f18575036281e8cde82568c3af3cf06a3b626"
+  },
+  "rounds": [
+    {
+      "requestStartedAt": "2026-12-23T17:27:36.538Z",
+      "cannotKill": {
+        "kind": "cannot-kill",
+        "file": "src/triage.ts",
+        "line": 126,
+        "reason": "Replacing the first-floor undefined check does not change the loop: priorityRank(undefined) is -1, so the remaining comparison accepts every valid initial floor and sets the same floor and floorLabel. Later labels see the same defined floor, and no allowed public invocation can distinguish the results."
+      },
+      "responseSavedAt": "2026-12-23T17:28:59.656Z",
+      "reviewRequestStartedAt": "2026-12-23T17:28:59.672Z",
+      "review": {
+        "decision": "accept",
+        "reason": "The explanation specifically traces the mutated first-floor guard: priorityRank(undefined) is -1, every valid initial floor is still selected, and later comparisons and public results remain indistinguishable. No restricted test is apparent.",
+        "assessment": "possibly-unkillable"
+      },
+      "decisionSavedAt": "2026-12-23T17:29:14.567Z"
+    }
+  ],
+  "selectionShift": "D:\\hackathon-lf\\my-night-shift\\runs\\run-dlQEdp",
+  "reviewPath": "accepted-first-try",
+  "acceptedTurn": 1,
+  "assessment": "possibly-unkillable",
+  "outcome": "cannot-kill-candidate"
+}

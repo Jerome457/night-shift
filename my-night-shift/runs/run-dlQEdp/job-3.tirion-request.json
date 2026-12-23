@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "id": "c01623c2-ddd0-478a-a8c6-570cbdeb5b8a",
+  "passId": "cc099c41-6571-4529-9660-0c99c50636ad",
+  "checkpoint": "job-3.json",
+  "target": {
+    "file": "src/cli.ts",
+    "location": {
+      "end": {
+        "column": 29,
+        "line": 92
+      },
+      "start": {
+        "column": 13,
+        "line": 92
+      }
+    },
+    "mutatorName": "ConditionalExpression",
+    "replacement": "true"
+  },
+  "testFile": "app/tests/cli.test.ts",
+  "acceptedTurn": 1,
+  "proposal": {
+    "path": "tests/cli.test.ts",
+    "name": "accepts an explicit text format",
+    "symbol": "parseArgs",
+    "invoke": "call",
+    "args": [
+      {
+        "value": [
+          "issues.json",
+          "--format",
+          "text"
+        ]
+      }
+    ],
+    "assertion": {
+      "kind": "equal",
+      "path": [
+        "format"
+      ],
+      "expected": "text"
+    }
+  },
+  "review": {
+    "decision": "accept",
+    "reason": "The test passes on the original and kills the mutant: replacing `value !== 'text'` with `true` makes `--format text` throw. Existing tests cover default text and JSON, not explicit text, so this adds distinct coverage."
+  },
+  "reviewedEditSha256": "3128e43534fe7ade976c47f22fd370567b2e18a792c871d475317c8d3e48e0d9",
+  "appendedTest": "\n\nit(\"night-crew: accepts an explicit text format\", async () => {\n  const actual = await parseArgs(JSON.parse(\"[\\\"issues.json\\\",\\\"--format\\\",\\\"text\\\"]\"));\n  expect((actual as any)?.[\"format\"]).toEqual(JSON.parse(\"\\\"text\\\"\"));\n});\n",
+  "inputs": {
+    "source": "3176dcf2ccc394f340e98b693364c02715dfe66667303666f79982bde56e6873",
+    "baseline": "c27bbd6eff8344e764ed09f2af73088b439a02b7665395799668fe5d10a6297c",
+    "test": "33b77a3d1cc74b13e4f9752e7fa960c5a88f5c34ec97e104c3b3cd997513ef10"
+  },
+  "afterHash": "04e94a24e9e280d5b337e8d70e37e87d8faea2b7d4236323aec7e350684ce2a2"
+}

@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "id": "3d091408-47cd-435a-8c15-ae3f6dbce588",
+  "passId": "49dc5d07-82bb-4972-bfaa-f08b45c3a029",
+  "checkpoint": "job-23.json",
+  "target": {
+    "file": "src/errors.ts",
+    "location": {
+      "end": {
+        "column": 30,
+        "line": 16
+      },
+      "start": {
+        "column": 17,
+        "line": 16
+      }
+    },
+    "mutatorName": "StringLiteral",
+    "replacement": "\"\""
+  },
+  "testFile": "app/tests/dates.test.ts",
+  "acceptedTurn": 1,
+  "proposal": {
+    "path": "tests/dates.test.ts",
+    "name": "sets the TriageError name",
+    "symbol": "TriageError",
+    "invoke": "construct",
+    "args": [
+      {
+        "value": "INVALID_DATE"
+      },
+      {
+        "value": "Invalid date"
+      }
+    ],
+    "assertion": {
+      "kind": "equal",
+      "path": [
+        "name"
+      ],
+      "expected": "TriageError"
+    }
+  },
+  "review": {
+    "decision": "accept",
+    "reason": "The test passes on the original and fails when `this.name` becomes an empty string; existing tests never assert `name`, so it adds distinct coverage."
+  },
+  "reviewedEditSha256": "67b6689aa5a377cc9840e7400d020e9cdfe58a8ffdd6aa0248db38e2ac99ace2",
+  "appendedTest": "\n\nit(\"night-crew: sets the TriageError name\", async () => {\n  const actual = await new TriageError(JSON.parse(\"\\\"INVALID_DATE\\\"\"), JSON.parse(\"\\\"Invalid date\\\"\"));\n  expect((actual as any)?.[\"name\"]).toEqual(JSON.parse(\"\\\"TriageError\\\"\"));\n});\n",
+  "inputs": {
+    "source": "3c83bfc62fd72aaae36ce91cfb63df3230488a4740f0f4fb93d2103aa2ec7209",
+    "baseline": "bb4e88c0a342eb882c5bc9f53bfb920aa44ee89e572ec206716660d46c07ed2b",
+    "test": "4a6fded1864236d51adcd20c19ee8b01d5cf111735848d39475a65adb40a4547"
+  },
+  "afterHash": "79b2ccdbae725f8901988f084760f65635cdc65ae27808a4ba2bb193f2c6b62d"
+}

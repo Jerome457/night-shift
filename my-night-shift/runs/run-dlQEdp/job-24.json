@@ -1,0 +1,75 @@
+{
+  "version": 4,
+  "updatedAt": "2026-12-23T19:57:28.054Z",
+  "stages": [
+    {
+      "stage": "selected",
+      "at": "2026-12-23T19:57:01.473Z"
+    },
+    {
+      "stage": "round-1-model-dispatch-reserved",
+      "at": "2026-12-23T19:57:01.480Z"
+    },
+    {
+      "stage": "turn-1-designer-response-saved",
+      "at": "2026-12-23T19:57:17.616Z"
+    },
+    {
+      "stage": "round-1-review-dispatch-reserved",
+      "at": "2026-12-23T19:57:17.628Z"
+    },
+    {
+      "stage": "turn-1-review-decision-saved",
+      "at": "2026-12-23T19:57:28.050Z"
+    },
+    {
+      "stage": "cannot-kill-candidate",
+      "at": "2026-12-23T19:57:28.054Z"
+    }
+  ],
+  "target": {
+    "file": "src/dates.ts",
+    "location": {
+      "end": {
+        "column": 22,
+        "line": 43
+      },
+      "start": {
+        "column": 18,
+        "line": 43
+      }
+    },
+    "mutatorName": "StringLiteral",
+    "replacement": "\"\""
+  },
+  "testFile": "tests/dates.test.ts",
+  "inputs": {
+    "source": "fe6f37016c8ec74e868eb0a668b39421489c2e377199ea1274e273cace3f75ad",
+    "baseline": "ff327dffd98e9f1199c5a135c8338092f91822944d5efec7c2a8742617ed2b65",
+    "test": "79b2ccdbae725f8901988f084760f65635cdc65ae27808a4ba2bb193f2c6b62d"
+  },
+  "rounds": [
+    {
+      "requestStartedAt": "2026-12-23T19:57:01.479Z",
+      "cannotKill": {
+        "kind": "cannot-kill",
+        "file": "src/dates.ts",
+        "line": 43,
+        "reason": "The mutated literal is minuteText's default for a bare date. Both '00' and '' become 0 through Number, while date-time inputs always capture an explicit minute, so parseIsoDate's returned dates and thrown errors are indistinguishable under the mutation."
+      },
+      "responseSavedAt": "2026-12-23T19:57:17.616Z",
+      "reviewRequestStartedAt": "2026-12-23T19:57:17.628Z",
+      "review": {
+        "decision": "accept",
+        "reason": "The default applies only to bare dates; Number('00') and Number('') both yield 0, while date-times always capture minutes, so public results and errors cannot distinguish the mutant.",
+        "assessment": "possibly-unkillable"
+      },
+      "decisionSavedAt": "2026-12-23T19:57:28.050Z"
+    }
+  ],
+  "selectionShift": "D:\\hackathon-lf\\my-night-shift\\runs\\run-dlQEdp",
+  "reviewPath": "accepted-first-try",
+  "acceptedTurn": 1,
+  "assessment": "possibly-unkillable",
+  "outcome": "cannot-kill-candidate"
+}

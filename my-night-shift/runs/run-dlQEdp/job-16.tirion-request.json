@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "id": "270c90ed-5771-4441-85b2-90feb1d3eeba",
+  "passId": "0b216af3-f94e-40f3-8203-36f428343893",
+  "checkpoint": "job-16.json",
+  "target": {
+    "file": "src/triage.ts",
+    "location": {
+      "end": {
+        "column": 107,
+        "line": 126
+      },
+      "start": {
+        "column": 61,
+        "line": 126
+      }
+    },
+    "mutatorName": "EqualityOperator",
+    "replacement": "priorityRank(rule.floor) >= priorityRank(floor)"
+  },
+  "testFile": "app/tests/triage.test.ts",
+  "acceptedTurn": 1,
+  "proposal": {
+    "path": "tests/triage.test.ts",
+    "name": "keeps the first label when priority labels have equal floors",
+    "symbol": "triageIssue",
+    "invoke": "call",
+    "args": [
+      {
+        "value": {
+          "title": "Update the footer year",
+          "createdAt": "2026-06-15T09:00:00Z",
+          "labels": [
+            "p0",
+            "blocker"
+          ]
+        }
+      },
+      {
+        "value": {
+          "now": "2026-06-15T12:00:00Z"
+        }
+      }
+    ],
+    "assertion": {
+      "kind": "equal",
+      "path": [
+        "reasons"
+      ],
+      "expected": [
+        "No impact signals found (score 0); defaulting to low.",
+        "Priority label \"p0\" sets a floor of critical."
+      ]
+    }
+  },
+  "review": {
+    "decision": "accept",
+    "reason": "With equal critical floors, the original strict > keeps p0, while >= replaces it with blocker and changes the asserted reasons. Existing conflict coverage uses different ranks and does not catch this."
+  },
+  "reviewedEditSha256": "9af30081c745cde760828bf2face513f3d948b943fae2ddb6065e0db1faf4779",
+  "appendedTest": "\n\nit(\"night-crew: keeps the first label when priority labels have equal floors\", async () => {\n  const actual = await triageIssue(JSON.parse(\"{\\\"title\\\":\\\"Update the footer year\\\",\\\"createdAt\\\":\\\"2026-06-15T09:00:00Z\\\",\\\"labels\\\":[\\\"p0\\\",\\\"blocker\\\"]}\"), JSON.parse(\"{\\\"now\\\":\\\"2026-06-15T12:00:00Z\\\"}\"));\n  expect((actual as any)?.[\"reasons\"]).toEqual(JSON.parse(\"[\\\"No impact signals found (score 0); defaulting to low.\\\",\\\"Priority label \\\\\\\"p0\\\\\\\" sets a floor of critical.\\\"]\"));\n});\n",
+  "inputs": {
+    "source": "699e7e50b5d25413dad5e659f1c7222a543ee94a26c18db85e8032683eb78742",
+    "baseline": "0f2d94a9590f17812dbb6c2aff3b6f8c788552fc7ba217e84fd695871cb496aa",
+    "test": "2eaf8502667901ff3319d805a57f18575036281e8cde82568c3af3cf06a3b626"
+  },
+  "afterHash": "fd44bed4b1a659b239ac93226320a2409be66dbb3a64128ccc05098482d6fd12"
+}

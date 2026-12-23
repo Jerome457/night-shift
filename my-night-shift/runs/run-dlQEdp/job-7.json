@@ -1,0 +1,75 @@
+{
+  "version": 4,
+  "updatedAt": "2026-12-23T15:42:53.350Z",
+  "stages": [
+    {
+      "stage": "selected",
+      "at": "2026-12-23T15:42:13.315Z"
+    },
+    {
+      "stage": "round-1-model-dispatch-reserved",
+      "at": "2026-12-23T15:42:13.323Z"
+    },
+    {
+      "stage": "turn-1-designer-response-saved",
+      "at": "2026-12-23T15:42:31.444Z"
+    },
+    {
+      "stage": "round-1-review-dispatch-reserved",
+      "at": "2026-12-23T15:42:31.454Z"
+    },
+    {
+      "stage": "turn-1-review-decision-saved",
+      "at": "2026-12-23T15:42:53.343Z"
+    },
+    {
+      "stage": "cannot-kill-candidate",
+      "at": "2026-12-23T15:42:53.350Z"
+    }
+  ],
+  "target": {
+    "file": "src/cli.ts",
+    "location": {
+      "end": {
+        "column": 31,
+        "line": 134
+      },
+      "start": {
+        "column": 5,
+        "line": 134
+      }
+    },
+    "mutatorName": "ConditionalExpression",
+    "replacement": "true"
+  },
+  "testFile": "tests/cli.test.ts",
+  "inputs": {
+    "source": "3176dcf2ccc394f340e98b693364c02715dfe66667303666f79982bde56e6873",
+    "baseline": "8a07f0c6124eb771e9e05a8ba91d384220519192c1b07da2b6a1b2f643692834",
+    "test": "9452303089d7017762d440b6b007c5db5e9b0a3411b5bfe071488b10bd9dbede"
+  },
+  "rounds": [
+    {
+      "requestStartedAt": "2026-12-23T15:42:13.323Z",
+      "cannotKill": {
+        "kind": "cannot-kill",
+        "file": "src/cli.ts",
+        "line": 134,
+        "reason": "For every reachable JSON.parse result, behavior is unchanged: arrays return earlier, objects already satisfy the original test, null is still excluded by parsed !== null, and reading .issues from string, number, or boolean primitives yields undefined, producing the same CliUsageError as the original false branch."
+      },
+      "responseSavedAt": "2026-12-23T15:42:31.444Z",
+      "reviewRequestStartedAt": "2026-12-23T15:42:31.454Z",
+      "review": {
+        "decision": "accept",
+        "reason": "The reasoning specifically covers arrays, objects, null, and JSON primitives; primitive `.issues` reads yield undefined, so ordinary wrong-shape tests cannot distinguish the mutant. This merits human review, not an equivalence proof.",
+        "assessment": "possibly-unkillable"
+      },
+      "decisionSavedAt": "2026-12-23T15:42:53.343Z"
+    }
+  ],
+  "selectionShift": "D:\\hackathon-lf\\my-night-shift\\runs\\run-dlQEdp",
+  "reviewPath": "accepted-first-try",
+  "acceptedTurn": 1,
+  "assessment": "possibly-unkillable",
+  "outcome": "cannot-kill-candidate"
+}

@@ -1,0 +1,75 @@
+{
+  "version": 4,
+  "updatedAt": "2026-12-23T16:43:16.956Z",
+  "stages": [
+    {
+      "stage": "selected",
+      "at": "2026-12-23T16:42:11.571Z"
+    },
+    {
+      "stage": "round-1-model-dispatch-reserved",
+      "at": "2026-12-23T16:42:11.579Z"
+    },
+    {
+      "stage": "turn-1-designer-response-saved",
+      "at": "2026-12-23T16:43:04.737Z"
+    },
+    {
+      "stage": "round-1-review-dispatch-reserved",
+      "at": "2026-12-23T16:43:04.749Z"
+    },
+    {
+      "stage": "turn-1-review-decision-saved",
+      "at": "2026-12-23T16:43:16.950Z"
+    },
+    {
+      "stage": "cannot-kill-candidate",
+      "at": "2026-12-23T16:43:16.956Z"
+    }
+  ],
+  "target": {
+    "file": "src/cli.ts",
+    "location": {
+      "end": {
+        "column": 34,
+        "line": 158
+      },
+      "start": {
+        "column": 9,
+        "line": 158
+      }
+    },
+    "mutatorName": "ConditionalExpression",
+    "replacement": "true"
+  },
+  "testFile": "tests/cli.test.ts",
+  "inputs": {
+    "source": "3176dcf2ccc394f340e98b693364c02715dfe66667303666f79982bde56e6873",
+    "baseline": "2dec6bfa036fa5beb92a2cb0a42001c795c7ea31e8d506b27aadc4f59e541666",
+    "test": "9452303089d7017762d440b6b007c5db5e9b0a3411b5bfe071488b10bd9dbede"
+  },
+  "rounds": [
+    {
+      "requestStartedAt": "2026-12-23T16:42:11.579Z",
+      "cannotKill": {
+        "kind": "cannot-kill",
+        "file": "src/cli.ts",
+        "line": 158,
+        "reason": "The mutation is in private readTitle: a non-string title originally produces an empty report title, while the mutant calls title.trim() and throws. It is reachable only through runCli, which requires callable CliIo.readFile/stdout/stderr callbacks; JSON-only arguments cannot supply that I/O, and the other allowed exports never call readTitle."
+      },
+      "responseSavedAt": "2026-12-23T16:43:04.737Z",
+      "reviewRequestStartedAt": "2026-12-23T16:43:04.749Z",
+      "review": {
+        "decision": "accept",
+        "reason": "Specific to readTitle and this mutant: only runCli reaches it, and detecting the title.trim() throw requires functional CliIo callbacks that JSON-only tests cannot supply. This is a test-format limitation, not evidence of equivalence.",
+        "assessment": "gave-up"
+      },
+      "decisionSavedAt": "2026-12-23T16:43:16.950Z"
+    }
+  ],
+  "selectionShift": "D:\\hackathon-lf\\my-night-shift\\runs\\run-dlQEdp",
+  "reviewPath": "accepted-first-try",
+  "acceptedTurn": 1,
+  "assessment": "gave-up",
+  "outcome": "cannot-kill-candidate"
+}

@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "id": "629ab732-8a91-454d-b425-df1c561817f6",
+  "passId": "1f322746-5c6f-42b8-85f8-fc2ba1a79423",
+  "checkpoint": "job-17.json",
+  "target": {
+    "file": "src/cli.ts",
+    "location": {
+      "end": {
+        "column": 25,
+        "line": 102
+      },
+      "start": {
+        "column": 13,
+        "line": 102
+      }
+    },
+    "mutatorName": "MethodExpression",
+    "replacement": "value"
+  },
+  "testFile": "app/tests/cli.test.ts",
+  "acceptedTurn": 2,
+  "proposal": {
+    "path": "tests/cli.test.ts",
+    "name": "rejects a whitespace-only stale-days value",
+    "symbol": "parseArgs",
+    "invoke": "call",
+    "args": [
+      {
+        "value": [
+          "issues.json",
+          "--stale-days",
+          " "
+        ]
+      }
+    ],
+    "assertion": {
+      "kind": "throws",
+      "path": [
+        "message"
+      ],
+      "expected": "--stale-days must be a number of days that is zero or more, got \" \"."
+    }
+  },
+  "review": {
+    "decision": "accept",
+    "reason": "A whitespace-only value throws on the original but is accepted as 0 when value.trim() becomes value, killing the mutant; existing empty-string coverage does not distinguish it."
+  },
+  "reviewedEditSha256": "31ea1ada18316d1690aec7af012cc769b5fb2b5158ca0ea85da735212172c94b",
+  "appendedTest": "\n\nit(\"night-crew: rejects a whitespace-only stale-days value\", async () => {\n  let didThrow = false;\n  let error: unknown;\n  try { await parseArgs(JSON.parse(\"[\\\"issues.json\\\",\\\"--stale-days\\\",\\\" \\\"]\")); } catch (caught) { didThrow = true; error = caught; }\n  expect(didThrow).toBe(true);\n  expect((error as any)?.[\"message\"]).toEqual(JSON.parse(\"\\\"--stale-days must be a number of days that is zero or more, got \\\\\\\" \\\\\\\".\\\"\"));\n});\n",
+  "inputs": {
+    "source": "3176dcf2ccc394f340e98b693364c02715dfe66667303666f79982bde56e6873",
+    "baseline": "dcfff6510fa0d073d279d8fb7a069feb1591d0e05c98ce1449928504acd413e8",
+    "test": "9452303089d7017762d440b6b007c5db5e9b0a3411b5bfe071488b10bd9dbede"
+  },
+  "afterHash": "a2342054fa38a5b8d2cde097be8754d332971e3ae011f93858e78e56be92473d"
+}

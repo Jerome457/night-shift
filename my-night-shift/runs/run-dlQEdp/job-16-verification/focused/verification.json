@@ -1,0 +1,135 @@
+{
+  "scan": {
+    "startedAt": "2026-12-23T18:07:11.723Z",
+    "cwd": "D:\\hackathon-lf\\app",
+    "argv": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "node_modules/@stryker-mutator/core/bin/stryker.js",
+      "run",
+      "D:\\hackathon-lf\\my-night-shift\\runs\\run-dlQEdp\\job-16-verification\\focused\\stryker.json",
+      "--mutate",
+      "src/triage.ts:126:60-126:106"
+    ],
+    "configPath": "D:\\hackathon-lf\\my-night-shift\\runs\\run-dlQEdp\\job-16-verification\\focused\\stryker.json",
+    "reportPath": "D:\\hackathon-lf\\my-night-shift\\runs\\run-dlQEdp\\job-16-verification\\focused\\mutation.json",
+    "finishedAt": "2026-12-23T18:07:13.932Z",
+    "process": {
+      "argv": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/@stryker-mutator/core/bin/stryker.js",
+        "run",
+        "D:\\hackathon-lf\\my-night-shift\\runs\\run-dlQEdp\\job-16-verification\\focused\\stryker.json",
+        "--mutate",
+        "src/triage.ts:126:60-126:106"
+      ],
+      "exitCode": 0,
+      "signal": null,
+      "exitEvent": {
+        "at": "2026-12-23T18:07:13.898Z",
+        "code": 0,
+        "signal": null
+      },
+      "closeEvent": {
+        "at": "2026-12-23T18:07:13.908Z",
+        "code": 0,
+        "signal": null
+      },
+      "drainExpired": false,
+      "strykerDone": true
+    },
+    "execution": "exit-confirmed",
+    "processLog": "D:\\hackathon-lf\\my-night-shift\\runs\\run-dlQEdp\\job-16-verification\\focused\\process-output.json",
+    "output": {
+      "entries": [
+        {
+          "event": "output",
+          "at": "2026-12-23T18:07:12.306Z",
+          "stream": "stdout",
+          "text": "\u001b[32m23:37:12 (9212) INFO ProjectReader\u001b[39m Found 1 of 24 file(s) to be mutated.\n"
+        },
+        {
+          "event": "output",
+          "at": "2026-12-23T18:07:12.405Z",
+          "stream": "stdout",
+          "text": "\u001b[32m23:37:12 (9212) INFO Instrumenter\u001b[39m Instrumented 1 source file(s) with 3 mutant(s)\n"
+        },
+        {
+          "event": "output",
+          "at": "2026-12-23T18:07:12.567Z",
+          "stream": "stdout",
+          "text": "\u001b[32m23:37:12 (9212) INFO ConcurrencyTokenProvider\u001b[39m Creating 2 test runner process(es).\n"
+        },
+        {
+          "event": "output",
+          "at": "2026-12-23T18:07:12.844Z",
+          "stream": "stdout",
+          "text": "\u001b[32m23:37:12 (9212) INFO BroadcastReporter\u001b[39m Detected that current console does not support the \"progress\" reporter, downgrading to \"progress-append-only\" reporter\n"
+        },
+        {
+          "event": "output",
+          "at": "2026-12-23T18:07:13.159Z",
+          "stream": "stdout",
+          "text": "\u001b[32m23:37:13 (9212) INFO DryRunExecutor\u001b[39m Starting initial test run (vitest test runner with \"perTest\" coverage analysis). This may take a while.\n"
+        },
+        {
+          "event": "output",
+          "at": "2026-12-23T18:07:13.463Z",
+          "stream": "stdout",
+          "text": "\u001b[32m23:37:13 (9212) INFO DryRunExecutor\u001b[39m Initial test run succeeded. Ran 169 tests in 0 seconds (net 27.501099999999838 ms, overhead 264.49890000000016 ms).\n"
+        },
+        {
+          "event": "output",
+          "at": "2026-12-23T18:07:13.674Z",
+          "stream": "stdout",
+          "text": "\r\n"
+        },
+        {
+          "event": "output",
+          "at": "2026-12-23T18:07:13.675Z",
+          "stream": "stdout",
+          "text": "-----------|------------------|----------|-----------|------------|----------|----------|\r\n           | % Mutation score |          |           |            |          |          |\r\nFile       |  total | covered | # killed | # timeout | # survived | # no cov | # errors |\r\n-----------|--------|---------|----------|-----------|------------|----------|----------|\r\nAll files  | 100.00 |  100.00 |        3 |         0 |          0 |        0 |        0 |\r\n triage.ts | 100.00 |  100.00 |        3 |         0 |          0 |        0 |        0 |\r\n-----------|--------|---------|----------|-----------|------------|----------|----------|\r\n"
+        },
+        {
+          "event": "output",
+          "at": "2026-12-23T18:07:13.679Z",
+          "stream": "stdout",
+          "text": "\u001b[32m23:37:13 (9212) INFO JsonReporter\u001b[39m Your report can be found at: file:///D:/hackathon-lf/my-night-shift/runs/run-dlQEdp/job-16-verification/focused/mutation.json\n"
+        },
+        {
+          "event": "output",
+          "at": "2026-12-23T18:07:13.680Z",
+          "stream": "stdout",
+          "text": "\u001b[32m23:37:13 (9212) INFO MutationTestExecutor\u001b[39m Done in 1 second.\n"
+        },
+        {
+          "event": "exit",
+          "at": "2026-12-23T18:07:13.898Z",
+          "code": 0,
+          "signal": null
+        },
+        {
+          "event": "close",
+          "at": "2026-12-23T18:07:13.908Z",
+          "code": 0,
+          "signal": null
+        }
+      ],
+      "truncated": false
+    },
+    "reportSha256": "30e7e792e9d63d38e43396c8472c3eaf7eda9e882024b186d097e45502f3dd83",
+    "counts": {
+      "Killed": 3,
+      "Survived": 0,
+      "NoCoverage": 0,
+      "Timeout": 0,
+      "CompileError": 0,
+      "RuntimeError": 0,
+      "Ignored": 0
+    }
+  },
+  "status": "Killed",
+  "observed": "Killed",
+  "testIds": [
+    "105"
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "id": "8b2fe932-80ab-4d7e-a1dc-cc8efb3bece5",
+  "passId": "f5792c1f-6c04-44aa-9493-08572ec207f4",
+  "checkpoint": "job-21.json",
+  "target": {
+    "file": "src/cli.ts",
+    "location": {
+      "end": {
+        "column": 32,
+        "line": 35
+      },
+      "start": {
+        "column": 17,
+        "line": 35
+      }
+    },
+    "mutatorName": "StringLiteral",
+    "replacement": "\"\""
+  },
+  "testFile": "app/tests/cli.test.ts",
+  "acceptedTurn": 1,
+  "proposal": {
+    "path": "tests/cli.test.ts",
+    "name": "sets the CliUsageError name on argument parsing failures",
+    "symbol": "parseArgs",
+    "invoke": "call",
+    "args": [
+      {
+        "value": []
+      }
+    ],
+    "assertion": {
+      "kind": "throws",
+      "path": [
+        "name"
+      ],
+      "expected": "CliUsageError"
+    }
+  },
+  "review": {
+    "decision": "accept",
+    "reason": "The test passes on the original and fails when the CliUsageError name literal becomes empty; existing tests assert the error type and message, not its name."
+  },
+  "reviewedEditSha256": "ab09388cd97f86af800c8597438efe0d34cde40b74474ac772ea9963a902a9c7",
+  "appendedTest": "\n\nit(\"night-crew: sets the CliUsageError name on argument parsing failures\", async () => {\n  let didThrow = false;\n  let error: unknown;\n  try { await parseArgs(JSON.parse(\"[]\")); } catch (caught) { didThrow = true; error = caught; }\n  expect(didThrow).toBe(true);\n  expect((error as any)?.[\"name\"]).toEqual(JSON.parse(\"\\\"CliUsageError\\\"\"));\n});\n",
+  "inputs": {
+    "source": "3176dcf2ccc394f340e98b693364c02715dfe66667303666f79982bde56e6873",
+    "baseline": "3a17928bf1161934666bb284bd8686f018d0cf02e0afb5ca8e0fa13e267efcef",
+    "test": "0bc6cf645aefd5f630475788b6b09ac5b30e33991cc071f92dc048a600f2067b"
+  },
+  "afterHash": "2fa5987f14e766dd3b39055ddb7d36190bf28c661639a81769fba4d0b6a61107"
+}

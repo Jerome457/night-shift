@@ -1,0 +1,75 @@
+{
+  "version": 4,
+  "updatedAt": "2026-12-23T15:57:32.511Z",
+  "stages": [
+    {
+      "stage": "selected",
+      "at": "2026-12-23T15:57:12.771Z"
+    },
+    {
+      "stage": "round-1-model-dispatch-reserved",
+      "at": "2026-12-23T15:57:12.778Z"
+    },
+    {
+      "stage": "turn-1-designer-response-saved",
+      "at": "2026-12-23T15:57:27.235Z"
+    },
+    {
+      "stage": "round-1-review-dispatch-reserved",
+      "at": "2026-12-23T15:57:27.246Z"
+    },
+    {
+      "stage": "turn-1-review-decision-saved",
+      "at": "2026-12-23T15:57:32.504Z"
+    },
+    {
+      "stage": "cannot-kill-candidate",
+      "at": "2026-12-23T15:57:32.511Z"
+    }
+  ],
+  "target": {
+    "file": "src/triage.ts",
+    "location": {
+      "end": {
+        "column": 36,
+        "line": 55
+      },
+      "start": {
+        "column": 7,
+        "line": 55
+      }
+    },
+    "mutatorName": "ConditionalExpression",
+    "replacement": "false"
+  },
+  "testFile": "tests/triage.test.ts",
+  "inputs": {
+    "source": "699e7e50b5d25413dad5e659f1c7222a543ee94a26c18db85e8032683eb78742",
+    "baseline": "7c750d1ed41b85fdcd9b22209f8c078beb57977bd0d9930e90056d7334e5b4c6",
+    "test": "2eaf8502667901ff3319d805a57f18575036281e8cde82568c3af3cf06a3b626"
+  },
+  "rounds": [
+    {
+      "requestStartedAt": "2026-12-23T15:57:12.778Z",
+      "cannotKill": {
+        "kind": "cannot-kill",
+        "file": "src/triage.ts",
+        "line": 55,
+        "reason": "Replacing `typeof staleDays !== 'number'` with `false` leaves the same observable behavior: Number.isFinite returns false without coercion for every non-number, so the following `!Number.isFinite(staleDays)` condition still rejects it with the same TriageError; number inputs are unaffected."
+      },
+      "responseSavedAt": "2026-12-23T15:57:27.235Z",
+      "reviewRequestStartedAt": "2026-12-23T15:57:27.246Z",
+      "review": {
+        "decision": "accept",
+        "reason": "The reasoning is source-specific: Number.isFinite returns false without coercion for non-numbers, so the remaining guard throws the same TriageError; numeric inputs are unchanged. No restricted test can distinguish this apparently equivalent mutation.",
+        "assessment": "possibly-unkillable"
+      },
+      "decisionSavedAt": "2026-12-23T15:57:32.504Z"
+    }
+  ],
+  "selectionShift": "D:\\hackathon-lf\\my-night-shift\\runs\\run-dlQEdp",
+  "reviewPath": "accepted-first-try",
+  "acceptedTurn": 1,
+  "assessment": "possibly-unkillable",
+  "outcome": "cannot-kill-candidate"
+}

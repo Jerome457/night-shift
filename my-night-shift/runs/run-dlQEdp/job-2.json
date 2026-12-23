@@ -1,0 +1,75 @@
+{
+  "version": 4,
+  "updatedAt": "2026-12-23T14:27:38.979Z",
+  "stages": [
+    {
+      "stage": "selected",
+      "at": "2026-12-23T14:27:18.043Z"
+    },
+    {
+      "stage": "round-1-model-dispatch-reserved",
+      "at": "2026-12-23T14:27:18.054Z"
+    },
+    {
+      "stage": "turn-1-designer-response-saved",
+      "at": "2026-12-23T14:27:31.590Z"
+    },
+    {
+      "stage": "round-1-review-dispatch-reserved",
+      "at": "2026-12-23T14:27:31.601Z"
+    },
+    {
+      "stage": "turn-1-review-decision-saved",
+      "at": "2026-12-23T14:27:38.972Z"
+    },
+    {
+      "stage": "cannot-kill-candidate",
+      "at": "2026-12-23T14:27:38.979Z"
+    }
+  ],
+  "target": {
+    "file": "src/triage.ts",
+    "location": {
+      "end": {
+        "column": 6,
+        "line": 48
+      },
+      "start": {
+        "column": 13,
+        "line": 46
+      }
+    },
+    "mutatorName": "BlockStatement",
+    "replacement": "{}"
+  },
+  "testFile": "tests/triage.test.ts",
+  "inputs": {
+    "source": "699e7e50b5d25413dad5e659f1c7222a543ee94a26c18db85e8032683eb78742",
+    "baseline": "993b47bceedd78379d0996fec85e455ca84aabb1e99f09de6d738656d328ed10",
+    "test": "2eaf8502667901ff3319d805a57f18575036281e8cde82568c3af3cf06a3b626"
+  },
+  "rounds": [
+    {
+      "requestStartedAt": "2026-12-23T14:27:18.054Z",
+      "cannotKill": {
+        "kind": "cannot-kill",
+        "file": "src/triage.ts",
+        "line": 46,
+        "reason": "The mutated block is the catch around parseIsoDate. Originally, an invalid options.now string throws TriageError with code INVALID_OPTIONS there. With an empty catch, reference remains unassigned; the following guard evaluates !(reference instanceof Date) as true, short-circuits before getTime(), and throws the identical TriageError with the same message. Valid strings never enter the catch, so public results and caught errors cannot distinguish the mutant."
+      },
+      "responseSavedAt": "2026-12-23T14:27:31.590Z",
+      "reviewRequestStartedAt": "2026-12-23T14:27:31.601Z",
+      "review": {
+        "decision": "accept",
+        "reason": "Candidate for human review: a failed parse leaves reference undefined, so the later guard short-circuits and throws the same INVALID_OPTIONS error; valid strings bypass the empty catch, leaving public behavior indistinguishable.",
+        "assessment": "possibly-unkillable"
+      },
+      "decisionSavedAt": "2026-12-23T14:27:38.972Z"
+    }
+  ],
+  "selectionShift": "D:\\hackathon-lf\\my-night-shift\\runs\\run-dlQEdp",
+  "reviewPath": "accepted-first-try",
+  "acceptedTurn": 1,
+  "assessment": "possibly-unkillable",
+  "outcome": "cannot-kill-candidate"
+}

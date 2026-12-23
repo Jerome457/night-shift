@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "id": "4e9f1600-5e3d-4eb4-8bdb-1d5029725665",
+  "passId": "d01f9ede-1c72-4e2e-9a41-38df8c2571ff",
+  "checkpoint": "job-1.json",
+  "target": {
+    "file": "src/normalize.ts",
+    "location": {
+      "end": {
+        "column": 4,
+        "line": 45
+      },
+      "start": {
+        "column": 38,
+        "line": 43
+      }
+    },
+    "mutatorName": "BlockStatement",
+    "replacement": "{}"
+  },
+  "testFile": "app/tests/normalize.test.ts",
+  "acceptedTurn": 1,
+  "proposal": {
+    "path": "tests/normalize.test.ts",
+    "name": "rejects an array createdAt even when it coerces to a valid ISO date",
+    "symbol": "normalizeIssue",
+    "invoke": "call",
+    "args": [
+      {
+        "value": {
+          "title": "Update the footer year",
+          "createdAt": [
+            "2026-06-15"
+          ]
+        }
+      },
+      {
+        "date": "2026-06-15T12:00:00Z"
+      }
+    ],
+    "assertion": {
+      "kind": "throws",
+      "path": [
+        "code"
+      ],
+      "expected": "INVALID_DATE"
+    }
+  },
+  "review": {
+    "decision": "accept",
+    "reason": "The original throws INVALID_DATE for the array; without the guard, its single element coerces to a valid ISO date, so normalization succeeds and the new test fails. Existing non-string cases do not cover this coercion."
+  },
+  "reviewedEditSha256": "751081026e1582a8e82450aca7189642357aa3aebbfef11488abee80aadb9663",
+  "appendedTest": "\n\nit(\"night-crew: rejects an array createdAt even when it coerces to a valid ISO date\", async () => {\n  let didThrow = false;\n  let error: unknown;\n  try { await normalizeIssue(JSON.parse(\"{\\\"title\\\":\\\"Update the footer year\\\",\\\"createdAt\\\":[\\\"2026-06-15\\\"]}\"), new Date(\"2026-06-15T12:00:00Z\")); } catch (caught) { didThrow = true; error = caught; }\n  expect(didThrow).toBe(true);\n  expect((error as any)?.[\"code\"]).toEqual(JSON.parse(\"\\\"INVALID_DATE\\\"\"));\n});\n",
+  "inputs": {
+    "source": "12bc04857e8c3a945524afea2cdcb1ba4b0e86876d89fb44ad48e9fc818436d9",
+    "baseline": "0cf9ceaadf760032271e78f0453e58664ed408d0a8a2de4c26355b704551f9a3",
+    "test": "6f601cb1e71e89d57a3493ab17630fa723f8171f2a63578427cb91c0aa54a7e4"
+  },
+  "afterHash": "a1ee3b6ee617a1d199c302349b33ef986df2bfc4ae0ae8a1b36ee693c6964c58"
+}

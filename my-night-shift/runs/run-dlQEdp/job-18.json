@@ -1,0 +1,75 @@
+{
+  "version": 4,
+  "updatedAt": "2026-12-23T18:29:07.728Z",
+  "stages": [
+    {
+      "stage": "selected",
+      "at": "2026-12-23T18:27:12.619Z"
+    },
+    {
+      "stage": "round-1-model-dispatch-reserved",
+      "at": "2026-12-23T18:27:12.628Z"
+    },
+    {
+      "stage": "turn-1-designer-response-saved",
+      "at": "2026-12-23T18:28:39.990Z"
+    },
+    {
+      "stage": "round-1-review-dispatch-reserved",
+      "at": "2026-12-23T18:28:40.002Z"
+    },
+    {
+      "stage": "turn-1-review-decision-saved",
+      "at": "2026-12-23T18:29:07.720Z"
+    },
+    {
+      "stage": "cannot-kill-candidate",
+      "at": "2026-12-23T18:29:07.728Z"
+    }
+  ],
+  "target": {
+    "file": "src/triage.ts",
+    "location": {
+      "end": {
+        "column": 26,
+        "line": 165
+      },
+      "start": {
+        "column": 7,
+        "line": 165
+      }
+    },
+    "mutatorName": "ConditionalExpression",
+    "replacement": "true"
+  },
+  "testFile": "tests/triage.test.ts",
+  "inputs": {
+    "source": "699e7e50b5d25413dad5e659f1c7222a543ee94a26c18db85e8032683eb78742",
+    "baseline": "7146d862ea742c3f7d4ca957c1f461ea0c47ada52f3a2b764cf8293519067cfb",
+    "test": "fd44bed4b1a659b239ac93226320a2409be66dbb3a64128ccc05098482d6fd12"
+  },
+  "rounds": [
+    {
+      "requestStartedAt": "2026-12-23T18:27:12.628Z",
+      "cannotKill": {
+        "kind": "cannot-kill",
+        "file": "src/triage.ts",
+        "line": 165,
+        "reason": "Removing the floor !== undefined guard is not observable through the public API: when a floor exists both versions behave identically; when none exists, priorityRank(undefined) returns the not-found rank (-1), which cannot exceed the rank of any valid current priority, so the result and reasons remain unchanged."
+      },
+      "responseSavedAt": "2026-12-23T18:28:39.990Z",
+      "reviewRequestStartedAt": "2026-12-23T18:28:40.002Z",
+      "review": {
+        "decision": "accept",
+        "reason": "Human-review candidate: with no floor, the stated priorityRank(undefined) rank of -1 cannot exceed any valid priority rank; with a floor, behavior is unchanged. No restricted public-API test is apparent, but the rank helper’s behavior still needs verification.",
+        "assessment": "possibly-unkillable"
+      },
+      "decisionSavedAt": "2026-12-23T18:29:07.720Z"
+    }
+  ],
+  "selectionShift": "D:\\hackathon-lf\\my-night-shift\\runs\\run-dlQEdp",
+  "reviewPath": "accepted-first-try",
+  "acceptedTurn": 1,
+  "assessment": "possibly-unkillable",
+  "outcome": "cannot-kill-candidate"
+}

@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "id": "e3bc89c3-50da-49bb-a4cb-06c6fcd6725f",
+  "passId": "d30ccf2a-71fe-47ac-b085-31faf5fc1d3a",
+  "checkpoint": "job-20.json",
+  "target": {
+    "file": "src/triage.ts",
+    "location": {
+      "end": {
+        "column": 74,
+        "line": 165
+      },
+      "start": {
+        "column": 30,
+        "line": 165
+      }
+    },
+    "mutatorName": "EqualityOperator",
+    "replacement": "priorityRank(floor) >= priorityRank(priority)"
+  },
+  "testFile": "app/tests/triage.test.ts",
+  "acceptedTurn": 1,
+  "proposal": {
+    "path": "tests/triage.test.ts",
+    "name": "does not report a priority floor equal to the current band",
+    "symbol": "triageIssue",
+    "invoke": "call",
+    "args": [
+      {
+        "value": {
+          "title": "Cannot save",
+          "createdAt": "2026-06-15T09:00:00Z",
+          "labels": [
+            "p2"
+          ]
+        }
+      },
+      {
+        "value": {
+          "now": "2026-06-15T12:00:00Z"
+        }
+      }
+    ],
+    "assertion": {
+      "kind": "equal",
+      "path": [
+        "reasons"
+      ],
+      "expected": [
+        "Blocking failure (\"cannot\" in title) adds 2.",
+        "Score 2 is in the medium band (medium from 2, high from 3, critical from 5)."
+      ]
+    }
+  },
+  "review": {
+    "decision": "accept",
+    "reason": "The equal-floor case passes on the original with two reasons, while the >= mutant adds a p2 floor reason; existing tests cover only lower or higher bands, so this adds distinct killing coverage."
+  },
+  "reviewedEditSha256": "a917c8b9f17c3712a6cd4b3cfc3076ca951dc33d03d571f371514a9a23ea4bcc",
+  "appendedTest": "\n\nit(\"night-crew: does not report a priority floor equal to the current band\", async () => {\n  const actual = await triageIssue(JSON.parse(\"{\\\"title\\\":\\\"Cannot save\\\",\\\"createdAt\\\":\\\"2026-06-15T09:00:00Z\\\",\\\"labels\\\":[\\\"p2\\\"]}\"), JSON.parse(\"{\\\"now\\\":\\\"2026-06-15T12:00:00Z\\\"}\"));\n  expect((actual as any)?.[\"reasons\"]).toEqual(JSON.parse(\"[\\\"Blocking failure (\\\\\\\"cannot\\\\\\\" in title) adds 2.\\\",\\\"Score 2 is in the medium band (medium from 2, high from 3, critical from 5).\\\"]\"));\n});\n",
+  "inputs": {
+    "source": "699e7e50b5d25413dad5e659f1c7222a543ee94a26c18db85e8032683eb78742",
+    "baseline": "11f60e0782cc65de07b9be4e868c6ed7ca31b66ed0b70f447a7566368f7c227b",
+    "test": "fd44bed4b1a659b239ac93226320a2409be66dbb3a64128ccc05098482d6fd12"
+  },
+  "afterHash": "44fe4d4a817f3480f5bca0453084d99a89649f624e5b5117043872a5ee455d91"
+}

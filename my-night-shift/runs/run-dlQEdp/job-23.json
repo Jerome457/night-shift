@@ -1,0 +1,109 @@
+{
+  "version": 4,
+  "updatedAt": "2026-12-23T19:42:44.455Z",
+  "stages": [
+    {
+      "stage": "selected",
+      "at": "2026-12-23T19:42:00.465Z"
+    },
+    {
+      "stage": "round-1-model-dispatch-reserved",
+      "at": "2026-12-23T19:42:00.472Z"
+    },
+    {
+      "stage": "turn-1-designer-response-saved",
+      "at": "2026-12-23T19:42:04.255Z"
+    },
+    {
+      "stage": "round-1-review-dispatch-reserved",
+      "at": "2026-12-23T19:42:04.267Z"
+    },
+    {
+      "stage": "turn-1-review-decision-saved",
+      "at": "2026-12-23T19:42:10.977Z"
+    },
+    {
+      "stage": "accepted-first-try",
+      "at": "2026-12-23T19:42:10.981Z"
+    },
+    {
+      "stage": "test-edit-reserved",
+      "at": "2026-12-23T19:42:10.983Z"
+    },
+    {
+      "stage": "awaiting-tirion",
+      "at": "2026-12-23T19:42:10.988Z"
+    }
+  ],
+  "target": {
+    "file": "src/errors.ts",
+    "location": {
+      "end": {
+        "column": 30,
+        "line": 16
+      },
+      "start": {
+        "column": 17,
+        "line": 16
+      }
+    },
+    "mutatorName": "StringLiteral",
+    "replacement": "\"\""
+  },
+  "testFile": "tests/dates.test.ts",
+  "inputs": {
+    "source": "3c83bfc62fd72aaae36ce91cfb63df3230488a4740f0f4fb93d2103aa2ec7209",
+    "baseline": "bb4e88c0a342eb882c5bc9f53bfb920aa44ee89e572ec206716660d46c07ed2b",
+    "test": "4a6fded1864236d51adcd20c19ee8b01d5cf111735848d39475a65adb40a4547"
+  },
+  "rounds": [
+    {
+      "requestStartedAt": "2026-12-23T19:42:00.472Z",
+      "proposal": {
+        "path": "tests/dates.test.ts",
+        "name": "sets the TriageError name",
+        "symbol": "TriageError",
+        "invoke": "construct",
+        "args": [
+          {
+            "value": "INVALID_DATE"
+          },
+          {
+            "value": "Invalid date"
+          }
+        ],
+        "assertion": {
+          "kind": "equal",
+          "path": [
+            "name"
+          ],
+          "expected": "TriageError"
+        }
+      },
+      "responseSavedAt": "2026-12-23T19:42:04.255Z",
+      "reviewedEditSha256": "67b6689aa5a377cc9840e7400d020e9cdfe58a8ffdd6aa0248db38e2ac99ace2",
+      "reviewRequestStartedAt": "2026-12-23T19:42:04.267Z",
+      "review": {
+        "decision": "accept",
+        "reason": "The test passes on the original and fails when `this.name` becomes an empty string; existing tests never assert `name`, so it adds distinct coverage."
+      },
+      "decisionSavedAt": "2026-12-23T19:42:10.977Z"
+    }
+  ],
+  "selectionShift": "D:\\hackathon-lf\\my-night-shift\\runs\\run-dlQEdp",
+  "reviewPath": "accepted-first-try",
+  "acceptedTurn": 1,
+  "edit": {
+    "original": "import { describe, expect, it } from 'vitest';\nimport { ageInDays, MS_PER_DAY, parseIsoDate } from '../src/dates.js';\nimport { TriageError } from '../src/errors.js';\n\nfunction utc(value: string): string {\n  return parseIsoDate(value).toISOString();\n}\n\n/** Asserts that `value` is rejected with an INVALID_DATE error that names the value. */\nfunction expectRejected(value: string): void {\n  let thrown: unknown;\n  try {\n    parseIsoDate(value);\n  } catch (error) {\n    thrown = error;\n  }\n  expect(thrown).toBeInstanceOf(TriageError);\n  expect((thrown as TriageError).code).toBe('INVALID_DATE');\n  expect((thrown as TriageError).message).toContain(JSON.stringify(value));\n}\n\ndescribe('parseIsoDate', () => {\n  it('reads a bare date as midnight UTC, whatever the host timezone', () => {\n    expect(utc('2024-03-05')).toBe('2024-03-05T00:00:00.000Z');\n    expect(utc('2024-01-01')).toBe('2024-01-01T00:00:00.000Z');\n    expect(utc('2024-12-31')).toBe('2024-12-31T00:00:00.000Z');\n  });\n\n  it('returns a Date', () => {\n    expect(parseIsoDate('2024-03-05')).toBeInstanceOf(Date);\n  });\n\n  it.each([\n    ['2024-03-05T10:15:30Z', '2024-03-05T10:15:30.000Z'],\n    ['2024-03-05T00:00:00Z', '2024-03-05T00:00:00.000Z'],\n    ['2024-03-05T23:59:59Z', '2024-03-05T23:59:59.000Z'],\n    ['2024-03-05T10:15Z', '2024-03-05T10:15:00.000Z'],\n  ])('reads the UTC date-time %s', (input, expected) => {\n    expect(utc(input)).toBe(expected);\n  });\n\n  it.each([\n    ['.5', '500'],\n    ['.05', '050'],\n    ['.123', '123'],\n    ['.007', '007'],\n    ['.000', '000'],\n  ])('reads fractional seconds %s as %s milliseconds', (fraction, milliseconds) => {\n    expect(utc(`2024-03-05T10:15:30${fraction}Z`)).toBe(`2024-03-05T10:15:30.${milliseconds}Z`);\n  });\n\n  it.each([\n    ['2024-03-05T10:00:00+00:00', '2024-03-05T10:00:00.000Z'],\n    ['2024-03-05T10:00:00-00:00', '2024-03-05T10:00:00.000Z'],\n    ['2024-03-05T10:00:00+02:00', '2024-03-05T08:00:00.000Z'],\n    ['2024-03-05T10:00:00+0200', '2024-03-05T08:00:00.000Z'],\n    ['2024-03-05T10:00:00-05:30', '2024-03-05T15:30:00.000Z'],\n    ['2024-03-05T10:00:00+00:59', '2024-03-05T09:01:00.000Z'],\n    ['2024-03-05T10:00:00+23:00', '2024-03-04T11:00:00.000Z'],\n    ['2024-03-05T01:00:00+02:00', '2024-03-04T23:00:00.000Z'],\n    ['2024-03-05T23:00:00-02:00', '2024-03-06T01:00:00.000Z'],\n  ])('applies the timezone offset in %s', (input, expected) => {\n    expect(utc(input)).toBe(expected);\n  });\n\n  it('accepts a leap day only in a leap year', () => {\n    expect(utc('2024-02-29')).toBe('2024-02-29T00:00:00.000Z');\n    expect(utc('2000-02-29')).toBe('2000-02-29T00:00:00.000Z');\n    expect(utc('2400-02-29')).toBe('2400-02-29T00:00:00.000Z');\n    expectRejected('2023-02-29');\n    expectRejected('1900-02-29');\n    expectRejected('2100-02-29');\n  });\n\n  it.each(['2024-04-30', '2024-01-31', '2024-12-01', '2024-02-29T12:00:00Z'])(\n    'accepts the real calendar date %s',\n    (input) => {\n      expect(() => parseIsoDate(input)).not.toThrow();\n    },\n  );\n\n  it.each([\n    '2024-00-10',\n    '2024-13-01',\n    '2024-01-00',\n    '2024-01-32',\n    '2024-04-31',\n    '2024-06-31',\n    '2024-09-31',\n    '2024-11-31',\n  ])('rejects the impossible calendar date %s', (input) => {\n    expectRejected(input);\n  });\n\n  it.each([\n    '2024-03-05T24:00:00Z',\n    '2024-03-05T23:60:00Z',\n    '2024-03-05T23:59:60Z',\n    '2024-03-05T10:00:00+24:00',\n    '2024-03-05T10:00:00-24:00',\n    '2024-03-05T10:00:00+00:60',\n  ])('rejects the out-of-range time field in %s', (input) => {\n    expectRejected(input);\n  });\n\n  it.each(['2024-03-05T10:15', '2024-03-05T10:15:30', '2024-03-05T10:15:30.123'])(\n    'rejects %s because a time without a timezone is ambiguous',\n    (input) => {\n      expectRejected(input);\n    },\n  );\n\n  it.each([\n    '',\n    'yesterday',\n    'null',\n    '2024/03/05',\n    '03/05/2024',\n    'March 5, 2024',\n    '2024-3-5',\n    '24-03-05',\n    ' 2024-03-05',\n    '2024-03-05 ',\n    '2024-03-05T',\n    '2024-03-05Z',\n    '2024-03-05T10Z',\n    '2024-03-05 10:15:30Z',\n    '2024-03-05t10:15:30z',\n    '2024-03-05T10:15:30 Z',\n    '2024-03-05T10:15:30.1234Z',\n    '2024-03-05T10:15:30+02',\n    '2024-03-05T10:15:30+2:00',\n    '2024-03-05T10:15:30+02:0',\n  ])('rejects %s as not ISO-8601', (input) => {\n    expectRejected(input);\n  });\n\n  it('keeps years below 100 as written instead of adding 1900', () => {\n    expect(utc('0099-01-01')).toBe('0099-01-01T00:00:00.000Z');\n    expect(utc('0000-01-01')).toBe('0000-01-01T00:00:00.000Z');\n    expect(parseIsoDate('1999-01-01').getUTCFullYear()).toBe(1999);\n    expect(parseIsoDate('2024-03-05T10:15:30+02:00').getUTCFullYear()).toBe(2024);\n  });\n});\n\ndescribe('ageInDays', () => {\n  const start = new Date('2024-01-01T00:00:00Z');\n  const hoursAfter = (hours: number): Date => new Date(start.getTime() + hours * 3_600_000);\n\n  it('is zero for the same instant', () => {\n    expect(ageInDays(start, new Date(start))).toBe(0);\n  });\n\n  it.each([\n    [1, 0],\n    [23, 0],\n    [24, 1],\n    [25, 1],\n    [47, 1],\n    [48, 2],\n    [24 * 89, 89],\n    [24 * 90, 90],\n    [24 * 365, 365],\n  ])('%i hours is %i whole days', (hours, expected) => {\n    expect(ageInDays(start, hoursAfter(hours))).toBe(expected);\n  });\n\n  it('counts a day as 24 hours', () => {\n    expect(MS_PER_DAY).toBe(24 * 60 * 60 * 1000);\n    expect(ageInDays(start, new Date(start.getTime() + MS_PER_DAY))).toBe(1);\n    expect(ageInDays(start, new Date(start.getTime() + MS_PER_DAY - 1))).toBe(0);\n    expect(ageInDays(start, new Date(start.getTime() + 2 * MS_PER_DAY - 1))).toBe(1);\n  });\n});\n",
+    "beforeHash": "4a6fded1864236d51adcd20c19ee8b01d5cf111735848d39475a65adb40a4547",
+    "afterHash": "79b2ccdbae725f8901988f084760f65635cdc65ae27808a4ba2bb193f2c6b62d",
+    "pending": false
+  },
+  "handoff": {
+    "id": "3d091408-47cd-435a-8c15-ae3f6dbce588",
+    "requestFile": "job-23.tirion-request.json",
+    "requestSha256": "0a2acd74dab2544c0b05ce773407969f27828affec71648848f75692a8bc0d4c"
+  },
+  "outcome": "kill-confirmed",
+  "boundedVerificationSha256": "d1c7dc2df79e4ef636110750055a15993e1c1592d81bb23c92099de47f0b90df"
+}

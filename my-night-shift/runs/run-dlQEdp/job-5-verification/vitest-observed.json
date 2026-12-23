@@ -1,0 +1,9 @@
+{
+  "stage": "vitest-observed",
+  "at": "2026-12-23T15:13:15.228Z",
+  "handoffId": "eee8d0ff-2dea-4084-a293-be009155f6c9",
+  "requestSha256": "efa2af9c976642b4a042a981a5efe9f0296d197441cc30b0178364bf4fa40ee2",
+  "workerReceiptSha256": "c51908bfaac1057491897793faed17e9c4867cf63117c29b9d9e57af1b521495",
+  "exitCode": 0,
+  "exitConfirmed": true
+}

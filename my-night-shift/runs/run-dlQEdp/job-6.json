@@ -1,0 +1,120 @@
+{
+  "version": 4,
+  "updatedAt": "2026-12-23T15:29:31.292Z",
+  "stages": [
+    {
+      "stage": "selected",
+      "at": "2026-12-23T15:27:11.460Z"
+    },
+    {
+      "stage": "round-1-model-dispatch-reserved",
+      "at": "2026-12-23T15:27:11.468Z"
+    },
+    {
+      "stage": "turn-1-designer-response-saved",
+      "at": "2026-12-23T15:28:13.234Z"
+    },
+    {
+      "stage": "round-1-review-dispatch-reserved",
+      "at": "2026-12-23T15:28:13.246Z"
+    },
+    {
+      "stage": "turn-1-review-decision-saved",
+      "at": "2026-12-23T15:28:25.572Z"
+    },
+    {
+      "stage": "round-2-model-dispatch-reserved",
+      "at": "2026-12-23T15:28:25.585Z"
+    },
+    {
+      "stage": "turn-2-designer-response-saved",
+      "at": "2026-12-23T15:28:59.990Z"
+    },
+    {
+      "stage": "round-2-review-dispatch-reserved",
+      "at": "2026-12-23T15:29:00.001Z"
+    },
+    {
+      "stage": "turn-2-review-decision-saved",
+      "at": "2026-12-23T15:29:31.286Z"
+    },
+    {
+      "stage": "cannot-kill-candidate",
+      "at": "2026-12-23T15:29:31.292Z"
+    }
+  ],
+  "target": {
+    "file": "src/signals.ts",
+    "location": {
+      "end": {
+        "column": 29,
+        "line": 128
+      },
+      "start": {
+        "column": 10,
+        "line": 128
+      }
+    },
+    "mutatorName": "ConditionalExpression",
+    "replacement": "false"
+  },
+  "testFile": "tests/signals.test.ts",
+  "inputs": {
+    "source": "42c28821fb9f3f6a33f39e7a5e8bd033c8d0a3aaf2f23b41671dfa9da602f46d",
+    "baseline": "ed460b60e73dec9ad309f3da3b255713ce1fee52016b9bbc9ee46406d851ef70",
+    "test": "55a94b987c2c23e1b3720c94d7e00c3856ee8f737b972d1e559d764a2f09decb"
+  },
+  "rounds": [
+    {
+      "requestStartedAt": "2026-12-23T15:27:11.468Z",
+      "proposal": {
+        "path": "tests/signals.test.ts",
+        "name": "labelRuleFor omits the floor property for labels without a priority floor",
+        "symbol": "labelRuleFor",
+        "invoke": "call",
+        "args": [
+          {
+            "value": "bug"
+          }
+        ],
+        "assertion": {
+          "kind": "equal",
+          "path": [],
+          "expected": {
+            "weight": 1
+          }
+        }
+      },
+      "responseSavedAt": "2026-12-23T15:28:13.234Z",
+      "reviewedEditSha256": "d9683be25e7451ef6f598bd4f3ed933f69e0dda4bdb5025ebc6d1f9616acd47e",
+      "reviewRequestStartedAt": "2026-12-23T15:28:13.246Z",
+      "review": {
+        "decision": "reject",
+        "reason": "toEqual ignores an extra floor: undefined, so this passes on both original and mutant and duplicates existing impact-label coverage. Use toStrictEqual({ weight: 1 }) or explicitly assert that floor is not an own property."
+      },
+      "decisionSavedAt": "2026-12-23T15:28:25.572Z"
+    },
+    {
+      "requestStartedAt": "2026-12-23T15:28:25.585Z",
+      "cannotKill": {
+        "kind": "cannot-kill",
+        "file": "src/signals.ts",
+        "line": 128,
+        "reason": "The mutation only changes no-floor rules from { weight } to { weight, floor: undefined }; floored rules are unchanged. The permitted equal assertion uses toEqual, which ignores that extra undefined property, and property-path assertions with JSON expected values cannot assert own-property absence or undefined, so the restricted test cannot expose the difference."
+      },
+      "responseSavedAt": "2026-12-23T15:28:59.990Z",
+      "reviewRequestStartedAt": "2026-12-23T15:29:00.001Z",
+      "review": {
+        "decision": "accept",
+        "reason": "The false condition adds an own floor: undefined property only to no-floor rules; toEqual and JSON property-path assertions cannot distinguish that, so this is a specific format-limited candidate, not proof of equivalence.",
+        "assessment": "gave-up"
+      },
+      "decisionSavedAt": "2026-12-23T15:29:31.286Z"
+    }
+  ],
+  "selectionShift": "D:\\hackathon-lf\\my-night-shift\\runs\\run-dlQEdp",
+  "reviewPath": "accepted-after-revision",
+  "acceptedTurn": 2,
+  "assessment": "gave-up",
+  "outcome": "cannot-kill-candidate"
+}

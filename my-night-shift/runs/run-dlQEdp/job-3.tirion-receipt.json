@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "handoffId": "c01623c2-ddd0-478a-a8c6-570cbdeb5b8a",
+  "requestSha256": "299461aa265b479325f256f52d469e87786de5bcfefd01397b3f7eff278e959a",
+  "claimId": "2bf89c54-113e-4b07-bce8-bfb5f4df565e",
+  "claimedAt": "2026-12-23T14:42:43.632Z",
+  "manifestSha256": "f18ed9a4fd72f55a585ebe65a98f9b7a37236415ee06793e4bd4f998d20062eb",
+  "claimSha256": "4e45be4668c202f80d65175636dd75a9847f8421adf0aefe63e72b473b0e0284",
+  "launchAttemptedAt": "2026-12-23T14:42:43.636Z",
+  "processStartedAt": "2026-12-23T14:42:43.656Z",
+  "processEndedAt": "2026-12-23T14:43:24.780Z",
+  "exitConfirmed": true,
+  "exitCode": 0,
+  "signal": null,
+  "status": "process-exited",
+  "sessionId": "night-crew-c01623c2-ddd0-478a-a8c6-570cbdeb5b8a",
+  "result": {
+    "file": "job-3.tirion-result.txt",
+    "sha256": "61d1f540d2ce702a93d8e62345c821e94a0218af63e9c82dc3cd69f43f81069d"
+  },
+  "observedTestSha256": "04e94a24e9e280d5b337e8d70e37e87d8faea2b7d4236323aec7e350684ce2a2",
+  "recordedAt": "2026-12-23T14:43:24.780Z"
+}

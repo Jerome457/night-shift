@@ -1,0 +1,114 @@
+{
+  "version": 4,
+  "updatedAt": "2026-12-23T14:13:47.440Z",
+  "stages": [
+    {
+      "stage": "selected",
+      "at": "2026-12-23T14:12:17.239Z"
+    },
+    {
+      "stage": "round-1-model-dispatch-reserved",
+      "at": "2026-12-23T14:12:17.279Z"
+    },
+    {
+      "stage": "turn-1-designer-response-saved",
+      "at": "2026-12-23T14:12:45.863Z"
+    },
+    {
+      "stage": "round-1-review-dispatch-reserved",
+      "at": "2026-12-23T14:12:45.875Z"
+    },
+    {
+      "stage": "turn-1-review-decision-saved",
+      "at": "2026-12-23T14:13:01.404Z"
+    },
+    {
+      "stage": "accepted-first-try",
+      "at": "2026-12-23T14:13:01.407Z"
+    },
+    {
+      "stage": "test-edit-reserved",
+      "at": "2026-12-23T14:13:01.409Z"
+    },
+    {
+      "stage": "awaiting-tirion",
+      "at": "2026-12-23T14:13:01.413Z"
+    }
+  ],
+  "target": {
+    "file": "src/normalize.ts",
+    "location": {
+      "end": {
+        "column": 4,
+        "line": 45
+      },
+      "start": {
+        "column": 38,
+        "line": 43
+      }
+    },
+    "mutatorName": "BlockStatement",
+    "replacement": "{}"
+  },
+  "testFile": "tests/normalize.test.ts",
+  "inputs": {
+    "source": "12bc04857e8c3a945524afea2cdcb1ba4b0e86876d89fb44ad48e9fc818436d9",
+    "baseline": "0cf9ceaadf760032271e78f0453e58664ed408d0a8a2de4c26355b704551f9a3",
+    "test": "6f601cb1e71e89d57a3493ab17630fa723f8171f2a63578427cb91c0aa54a7e4"
+  },
+  "rounds": [
+    {
+      "requestStartedAt": "2026-12-23T14:12:17.279Z",
+      "proposal": {
+        "path": "tests/normalize.test.ts",
+        "name": "rejects an array createdAt even when it coerces to a valid ISO date",
+        "symbol": "normalizeIssue",
+        "invoke": "call",
+        "args": [
+          {
+            "value": {
+              "title": "Update the footer year",
+              "createdAt": [
+                "2026-06-15"
+              ]
+            }
+          },
+          {
+            "date": "2026-06-15T12:00:00Z"
+          }
+        ],
+        "assertion": {
+          "kind": "throws",
+          "path": [
+            "code"
+          ],
+          "expected": "INVALID_DATE"
+        }
+      },
+      "responseSavedAt": "2026-12-23T14:12:45.863Z",
+      "reviewedEditSha256": "751081026e1582a8e82450aca7189642357aa3aebbfef11488abee80aadb9663",
+      "reviewRequestStartedAt": "2026-12-23T14:12:45.875Z",
+      "review": {
+        "decision": "accept",
+        "reason": "The original throws INVALID_DATE for the array; without the guard, its single element coerces to a valid ISO date, so normalization succeeds and the new test fails. Existing non-string cases do not cover this coercion."
+      },
+      "decisionSavedAt": "2026-12-23T14:13:01.404Z"
+    }
+  ],
+  "selectionShift": "D:\\hackathon-lf\\my-night-shift\\runs\\run-dlQEdp",
+  "reviewPath": "accepted-first-try",
+  "acceptedTurn": 1,
+  "edit": {
+    "original": "import { describe, expect, it } from 'vitest';\nimport { TriageError } from '../src/errors.js';\nimport { normalizeIssue } from '../src/normalize.js';\n\nconst NOW = new Date('2026-06-15T12:00:00Z');\nconst BASE = { title: 'Update the footer year', createdAt: '2026-06-15' };\n\n/** Asserts that `input` is rejected with the given error code. */\nfunction expectCode(input: unknown, code: string): TriageError {\n  let thrown: unknown;\n  try {\n    normalizeIssue(input, NOW);\n  } catch (error) {\n    thrown = error;\n  }\n  expect(thrown).toBeInstanceOf(TriageError);\n  expect((thrown as TriageError).code).toBe(code);\n  return thrown as TriageError;\n}\n\ndescribe('normalizeIssue', () => {\n  it('trims the title and description and parses the date', () => {\n    const issue = normalizeIssue(\n      { ...BASE, title: '  Update the footer year  ', description: '\\n Steps to reproduce\\n' },\n      NOW,\n    );\n    expect(issue.title).toBe('Update the footer year');\n    expect(issue.description).toBe('Steps to reproduce');\n    expect(issue.labels).toEqual([]);\n    expect(issue.createdAt).toBeInstanceOf(Date);\n    expect(issue.createdAt.toISOString()).toBe('2026-06-15T00:00:00.000Z');\n  });\n\n  it.each([\n    ['missing', {}],\n    ['undefined', { description: undefined }],\n    ['null', { description: null }],\n    ['blank', { description: '  \\n ' }],\n  ])('treats a %s description as empty', (_name, overrides) => {\n    expect(normalizeIssue({ ...BASE, ...overrides }, NOW).description).toBe('');\n  });\n\n  it.each([\n    ['missing', {}],\n    ['undefined', { labels: undefined }],\n    ['null', { labels: null }],\n    ['empty', { labels: [] }],\n  ])('treats %s labels as none', (_name, overrides) => {\n    expect(normalizeIssue({ ...BASE, ...overrides }, NOW).labels).toEqual([]);\n  });\n\n  it('lower-cases, trims and de-duplicates labels, keeping first-seen order', () => {\n    const issue = normalizeIssue(\n      { ...BASE, labels: [' Bug ', 'regression', 'BUG', 'Regression', 'bug', 'needs-triage'] },\n      NOW,\n    );\n    expect(issue.labels).toEqual(['bug', 'regression', 'needs-triage']);\n  });\n\n  it.each([\n    ['2026-06-15T12:00:00Z', 0],\n    ['2026-06-15T11:59:59Z', 0],\n    ['2026-06-15T00:00:00Z', 0],\n    ['2026-06-14T12:00:01Z', 0],\n    ['2026-06-14T12:00:00Z', 1],\n    ['2026-06-05T12:00:00Z', 10],\n    ['2026-06-05T12:00:01Z', 9],\n    ['2025-06-15T12:00:00Z', 365],\n  ])('computes %s as %i days old', (createdAt, ageDays) => {\n    expect(normalizeIssue({ ...BASE, createdAt }, NOW).ageDays).toBe(ageDays);\n  });\n\n  it.each([null, undefined, 'a title', 42, true, [], [{ title: 'x' }]])(\n    'rejects %j as not an object',\n    (input) => {\n      expectCode(input, 'INVALID_ISSUE');\n    },\n  );\n\n  it.each([\n    ['missing', { title: undefined }],\n    ['empty', { title: '' }],\n    ['blank', { title: '  \\t ' }],\n    ['a number', { title: 42 }],\n    ['null', { title: null }],\n    ['an array', { title: ['title'] }],\n    ['an object', { title: { text: 'title' } }],\n  ])('rejects a title that is %s', (_name, overrides) => {\n    const error = expectCode({ ...BASE, ...overrides }, 'INVALID_TITLE');\n    expect(error.message).toBe('Issue title must be a non-empty string.');\n  });\n\n  it.each([42, true, ['steps'], { text: 'steps' }])(\n    'rejects the non-string description %j',\n    (description) => {\n      expectCode({ ...BASE, description }, 'INVALID_DESCRIPTION');\n    },\n  );\n\n  it.each([\n    ['a string', 'bug'],\n    ['an object', { bug: true }],\n    ['a number', 3],\n    ['containing a number', ['bug', 1]],\n    ['containing null', [null]],\n    ['containing an empty string', ['bug', '']],\n    ['containing a blank string', ['bug', '  ']],\n    ['containing an array', [['bug']]],\n  ])('rejects labels that are %s', (_name, labels) => {\n    expectCode({ ...BASE, labels }, 'INVALID_LABELS');\n  });\n\n  it.each([\n    ['missing', { createdAt: undefined }],\n    ['null', { createdAt: null }],\n    ['a number', { createdAt: 1_781_524_800_000 }],\n    ['a Date', { createdAt: new Date('2026-06-15T00:00:00Z') }],\n  ])('rejects createdAt when it is %s', (_name, overrides) => {\n    expectCode({ ...BASE, ...overrides }, 'INVALID_DATE');\n  });\n\n  it('rejects an unparseable createdAt and names the value', () => {\n    const error = expectCode({ ...BASE, createdAt: 'yesterday' }, 'INVALID_DATE');\n    expect(error.message).toContain('\"yesterday\"');\n  });\n\n  it('accepts a creation time equal to the reference time', () => {\n    expect(normalizeIssue({ ...BASE, createdAt: '2026-06-15T12:00:00Z' }, NOW).ageDays).toBe(0);\n  });\n\n  it('rejects a creation time one millisecond after the reference time', () => {\n    const error = expectCode({ ...BASE, createdAt: '2026-06-15T12:00:00.001Z' }, 'FUTURE_DATE');\n    expect(error.message).toBe(\n      'createdAt 2026-06-15T12:00:00.001Z is later than the reference time 2026-06-15T12:00:00.000Z.',\n    );\n  });\n\n  it('rejects a date-only createdAt that is after the reference time', () => {\n    expectCode({ ...BASE, createdAt: '2026-06-16' }, 'FUTURE_DATE');\n  });\n});\n",
+    "beforeHash": "6f601cb1e71e89d57a3493ab17630fa723f8171f2a63578427cb91c0aa54a7e4",
+    "afterHash": "a1ee3b6ee617a1d199c302349b33ef986df2bfc4ae0ae8a1b36ee693c6964c58",
+    "pending": false
+  },
+  "handoff": {
+    "id": "4e9f1600-5e3d-4eb4-8bdb-1d5029725665",
+    "requestFile": "job-1.tirion-request.json",
+    "requestSha256": "baab896d8346565c0bd47522bdc918aee7dffc171fd4ca631b312196826802ba"
+  },
+  "outcome": "kill-confirmed",
+  "boundedVerificationSha256": "83b1a89225df11113de6e8873756ed51a3828c3d7b47ece4269ebd1c923460ba"
+}

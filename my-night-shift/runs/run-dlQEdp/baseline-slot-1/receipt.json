@@ -1,0 +1,173 @@
+{
+  "startedAt": "2026-12-23T14:11:27.597Z",
+  "cwd": "D:\\hackathon-lf\\app",
+  "argv": [
+    "C:\\Program Files\\nodejs\\node.exe",
+    "node_modules/@stryker-mutator/core/bin/stryker.js",
+    "run",
+    "D:\\hackathon-lf\\my-night-shift\\runs\\run-dlQEdp\\baseline-slot-1\\stryker.json"
+  ],
+  "configPath": "D:\\hackathon-lf\\my-night-shift\\runs\\run-dlQEdp\\baseline-slot-1\\stryker.json",
+  "reportPath": "D:\\hackathon-lf\\my-night-shift\\runs\\run-dlQEdp\\baseline-slot-1\\mutation.json",
+  "inputSha256": "43a09e31203af936e3c4a6b3bcb08c29438cf9528df817b32c7a422a97966a2b",
+  "finishedAt": "2026-12-23T14:12:17.196Z",
+  "process": {
+    "argv": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "node_modules/@stryker-mutator/core/bin/stryker.js",
+      "run",
+      "D:\\hackathon-lf\\my-night-shift\\runs\\run-dlQEdp\\baseline-slot-1\\stryker.json"
+    ],
+    "exitCode": 0,
+    "signal": null,
+    "exitEvent": {
+      "at": "2026-12-23T14:12:17.182Z",
+      "code": 0,
+      "signal": null
+    },
+    "closeEvent": {
+      "at": "2026-12-23T14:12:17.186Z",
+      "code": 0,
+      "signal": null
+    },
+    "drainExpired": false,
+    "strykerDone": true
+  },
+  "execution": "exit-confirmed",
+  "processLog": "D:\\hackathon-lf\\my-night-shift\\runs\\run-dlQEdp\\baseline-slot-1\\process-output.json",
+  "output": {
+    "entries": [
+      {
+        "event": "output",
+        "at": "2026-12-23T14:11:29.079Z",
+        "stream": "stdout",
+        "text": "\u001b[33m19:41:29 (11352) WARN ProjectReader\u001b[39m Glob pattern \"!src/**/__tests__/**\" did not exclude any files.\n"
+      },
+      {
+        "event": "output",
+        "at": "2026-12-23T14:11:29.080Z",
+        "stream": "stdout",
+        "text": "\u001b[33m19:41:29 (11352) WARN ProjectReader\u001b[39m Glob pattern \"!src/**/*.[tT]est.ts\" did not exclude any files.\n"
+      },
+      {
+        "event": "output",
+        "at": "2026-12-23T14:11:29.081Z",
+        "stream": "stdout",
+        "text": "\u001b[33m19:41:29 (11352) WARN ProjectReader\u001b[39m Glob pattern \"!src/**/*.[sS]pec.ts\" did not exclude any files.\n"
+      },
+      {
+        "event": "output",
+        "at": "2026-12-23T14:11:29.081Z",
+        "stream": "stdout",
+        "text": "\u001b[32m19:41:29 (11352) INFO ProjectReader\u001b[39m Found 9 of 24 file(s) to be mutated.\n"
+      },
+      {
+        "event": "output",
+        "at": "2026-12-23T14:11:29.338Z",
+        "stream": "stdout",
+        "text": "\u001b[32m19:41:29 (11352) INFO Instrumenter\u001b[39m Instrumented 9 source file(s) with 837 mutant(s)\n"
+      },
+      {
+        "event": "output",
+        "at": "2026-12-23T14:11:29.495Z",
+        "stream": "stdout",
+        "text": "\u001b[32m19:41:29 (11352) INFO ConcurrencyTokenProvider\u001b[39m Creating 2 test runner process(es).\n"
+      },
+      {
+        "event": "output",
+        "at": "2026-12-23T14:11:29.813Z",
+        "stream": "stdout",
+        "text": "\u001b[32m19:41:29 (11352) INFO BroadcastReporter\u001b[39m Detected that current console does not support the \"progress\" reporter, downgrading to \"progress-append-only\" reporter\n"
+      },
+      {
+        "event": "output",
+        "at": "2026-12-23T14:11:30.199Z",
+        "stream": "stdout",
+        "text": "\u001b[32m19:41:30 (11352) INFO DryRunExecutor\u001b[39m Starting initial test run (vitest test runner with \"perTest\" coverage analysis). This may take a while.\n"
+      },
+      {
+        "event": "output",
+        "at": "2026-12-23T14:11:30.826Z",
+        "stream": "stdout",
+        "text": "\u001b[32m19:41:30 (11352) INFO DryRunExecutor\u001b[39m Initial test run succeeded. Ran 380 tests in 0 seconds (net 62.318600000000174 ms, overhead 541.6813999999998 ms).\n"
+      },
+      {
+        "event": "output",
+        "at": "2026-12-23T14:11:30.851Z",
+        "stream": "stdout",
+        "text": "\u001b[33m19:41:30 (11352) WARN MutantTestPlanner\u001b[39m Detected 206 static mutants (25% of total) that are estimated to take 56% of the time running the tests!\n  You might want to enable \"ignoreStatic\" to ignore these static mutants for your next run. \n  For more information about static mutants visit: https://stryker-mutator.io/docs/mutation-testing-elements/static-mutants\n  (disable \"warnings.slow\" to ignore this warning)\n"
+      },
+      {
+        "event": "output",
+        "at": "2026-12-23T14:11:40.856Z",
+        "stream": "stdout",
+        "text": "Mutation testing 5% (elapsed: <1m, remaining: ~2m) 180/837 tested (9 survived, 1 timed out)\r\n"
+      },
+      {
+        "event": "output",
+        "at": "2026-12-23T14:11:50.868Z",
+        "stream": "stdout",
+        "text": "Mutation testing 19% (elapsed: <1m, remaining: ~1m) 325/837 tested (20 survived, 1 timed out)\r\n"
+      },
+      {
+        "event": "output",
+        "at": "2026-12-23T14:12:00.869Z",
+        "stream": "stdout",
+        "text": "Mutation testing 36% (elapsed: <1m, remaining: <1m) 511/837 tested (31 survived, 1 timed out)\r\n"
+      },
+      {
+        "event": "output",
+        "at": "2026-12-23T14:12:10.884Z",
+        "stream": "stdout",
+        "text": "Mutation testing 65% (elapsed: <1m, remaining: <1m) 712/837 tested (44 survived, 1 timed out)\r\n"
+      },
+      {
+        "event": "output",
+        "at": "2026-12-23T14:12:16.968Z",
+        "stream": "stdout",
+        "text": "\r\n"
+      },
+      {
+        "event": "output",
+        "at": "2026-12-23T14:12:16.970Z",
+        "stream": "stdout",
+        "text": "------------------|------------------|----------|-----------|------------|----------|----------|\r\n                  | % Mutation score |          |           |            |          |          |\r\nFile              |  total | covered | # killed | # timeout | # survived | # no cov | # errors |\r\n------------------|--------|---------|----------|-----------|------------|----------|----------|\r\nAll files         |  93.67 |   94.34 |      783 |         1 |         47 |        6 |        0 |\r\n bin              |   0.00 |    0.00 |        0 |         0 |          0 |        6 |        0 |\r\n  issue-triage.ts |   0.00 |    0.00 |        0 |         0 |          0 |        6 |        0 |\r\n cli.ts           |  95.20 |   95.20 |      217 |         1 |         11 |        0 |        0 |\r\n dates.ts         |  92.56 |   92.56 |      112 |         0 |          9 |        0 |        0 |\r\n errors.ts        |  50.00 |   50.00 |        1 |         0 |          1 |        0 |        0 |\r\n normalize.ts     |  93.68 |   93.68 |       89 |         0 |          6 |        0 |        0 |\r\n signals.ts       |  95.91 |   95.91 |      211 |         0 |          9 |        0 |        0 |\r\n triage.ts        |  93.25 |   93.25 |      152 |         0 |         11 |        0 |        0 |\r\n types.ts         | 100.00 |  100.00 |        1 |         0 |          0 |        0 |        0 |\r\n------------------|--------|---------|----------|-----------|------------|----------|----------|\r\n"
+      },
+      {
+        "event": "output",
+        "at": "2026-12-23T14:12:16.971Z",
+        "stream": "stdout",
+        "text": "\u001b[32m19:42:16 (11352) INFO JsonReporter\u001b[39m Your report can be found at: file:///D:/hackathon-lf/my-night-shift/runs/run-dlQEdp/baseline-slot-1/mutation.json\n"
+      },
+      {
+        "event": "output",
+        "at": "2026-12-23T14:12:16.972Z",
+        "stream": "stdout",
+        "text": "\u001b[32m19:42:16 (11352) INFO MutationTestExecutor\u001b[39m Done in 48 seconds.\n"
+      },
+      {
+        "event": "exit",
+        "at": "2026-12-23T14:12:17.182Z",
+        "code": 0,
+        "signal": null
+      },
+      {
+        "event": "close",
+        "at": "2026-12-23T14:12:17.186Z",
+        "code": 0,
+        "signal": null
+      }
+    ],
+    "truncated": false
+  },
+  "reportSha256": "0cf9ceaadf760032271e78f0453e58664ed408d0a8a2de4c26355b704551f9a3",
+  "counts": {
+    "Killed": 783,
+    "Survived": 47,
+    "NoCoverage": 6,
+    "Timeout": 1,
+    "CompileError": 0,
+    "RuntimeError": 0,
+    "Ignored": 0
+  }
+}

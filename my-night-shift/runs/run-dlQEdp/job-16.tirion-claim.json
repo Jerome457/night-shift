@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "handoffId": "270c90ed-5771-4441-85b2-90feb1d3eeba",
+  "requestSha256": "f03581e0350834a560003182b78e2fc954f81f9dcbf99a3fe001f29b39f8cc98",
+  "claimId": "c6ab38d9-4aaa-49c6-8d79-b85089bd2a85",
+  "claimedAt": "2026-12-23T18:06:08.900Z",
+  "state": "uncertain-until-receipted",
+  "manifestSha256": "a321e01860080a3cf58f15f8100a47a6d19d6faada985041a57d75216c0d450b"
+}

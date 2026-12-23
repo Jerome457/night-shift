@@ -1,0 +1,75 @@
+{
+  "version": 4,
+  "updatedAt": "2026-12-23T17:13:45.379Z",
+  "stages": [
+    {
+      "stage": "selected",
+      "at": "2026-12-23T17:12:17.268Z"
+    },
+    {
+      "stage": "round-1-model-dispatch-reserved",
+      "at": "2026-12-23T17:12:17.276Z"
+    },
+    {
+      "stage": "turn-1-designer-response-saved",
+      "at": "2026-12-23T17:13:11.565Z"
+    },
+    {
+      "stage": "round-1-review-dispatch-reserved",
+      "at": "2026-12-23T17:13:11.577Z"
+    },
+    {
+      "stage": "turn-1-review-decision-saved",
+      "at": "2026-12-23T17:13:45.372Z"
+    },
+    {
+      "stage": "cannot-kill-candidate",
+      "at": "2026-12-23T17:13:45.379Z"
+    }
+  ],
+  "target": {
+    "file": "src/cli.ts",
+    "location": {
+      "end": {
+        "column": 42,
+        "line": 230
+      },
+      "start": {
+        "column": 11,
+        "line": 230
+      }
+    },
+    "mutatorName": "ConditionalExpression",
+    "replacement": "false"
+  },
+  "testFile": "tests/cli.test.ts",
+  "inputs": {
+    "source": "3176dcf2ccc394f340e98b693364c02715dfe66667303666f79982bde56e6873",
+    "baseline": "7b56ae1a7f2c7842c44fd30cd6e5c0483addd748d945bb4faed27b5585c4a2a6",
+    "test": "9452303089d7017762d440b6b007c5db5e9b0a3411b5bfe071488b10bd9dbede"
+  },
+  "rounds": [
+    {
+      "requestStartedAt": "2026-12-23T17:12:17.276Z",
+      "cannotKill": {
+        "kind": "cannot-kill",
+        "file": "src/cli.ts",
+        "line": 230,
+        "reason": "The mutation only changes behavior when triageIssue throws a non-TriageError; ordinary JSON-driven invalid issues throw TriageError and behave identically. Distinguishing it requires function-valued CliIo and a way to force an unexpected triage exception, neither of which can be expressed with the JSON-only arguments and allowed symbols."
+      },
+      "responseSavedAt": "2026-12-23T17:13:11.565Z",
+      "reviewRequestStartedAt": "2026-12-23T17:13:11.577Z",
+      "review": {
+        "decision": "accept",
+        "reason": "The guard only changes handling of non-TriageError exceptions; ordinary JSON inputs cannot inject one, and the stated JSON-only restriction prevents the setup needed to observe rethrow behavior. This is a format limitation, not proof of equivalence.",
+        "assessment": "gave-up"
+      },
+      "decisionSavedAt": "2026-12-23T17:13:45.372Z"
+    }
+  ],
+  "selectionShift": "D:\\hackathon-lf\\my-night-shift\\runs\\run-dlQEdp",
+  "reviewPath": "accepted-first-try",
+  "acceptedTurn": 1,
+  "assessment": "gave-up",
+  "outcome": "cannot-kill-candidate"
+}

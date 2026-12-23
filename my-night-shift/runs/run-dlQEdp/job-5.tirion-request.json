@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "id": "eee8d0ff-2dea-4084-a293-be009155f6c9",
+  "passId": "c7f5e1fb-8b2b-4469-b577-961a1b654d83",
+  "checkpoint": "job-5.json",
+  "target": {
+    "file": "src/cli.ts",
+    "location": {
+      "end": {
+        "column": 74,
+        "line": 102
+      },
+      "start": {
+        "column": 64,
+        "line": 102
+      }
+    },
+    "mutatorName": "EqualityOperator",
+    "replacement": "parsed <= 0"
+  },
+  "testFile": "app/tests/cli.test.ts",
+  "acceptedTurn": 1,
+  "proposal": {
+    "path": "tests/cli.test.ts",
+    "name": "accepts zero as the stale-days boundary",
+    "symbol": "parseArgs",
+    "invoke": "call",
+    "args": [
+      {
+        "value": [
+          "issues.json",
+          "--stale-days",
+          "0"
+        ]
+      }
+    ],
+    "assertion": {
+      "kind": "equal",
+      "path": [
+        "staleDays"
+      ],
+      "expected": 0
+    }
+  },
+  "review": {
+    "decision": "accept",
+    "reason": "The test passes on the original because zero is accepted, while the `parsed <= 0` mutant throws; no existing test covers the zero boundary."
+  },
+  "reviewedEditSha256": "a93abed8be9073b695ce1f12d7ef0e8f9ba389a350ed1c7ed24a9b8cfad66ff7",
+  "appendedTest": "\n\nit(\"night-crew: accepts zero as the stale-days boundary\", async () => {\n  const actual = await parseArgs(JSON.parse(\"[\\\"issues.json\\\",\\\"--stale-days\\\",\\\"0\\\"]\"));\n  expect((actual as any)?.[\"staleDays\"]).toEqual(JSON.parse(\"0\"));\n});\n",
+  "inputs": {
+    "source": "3176dcf2ccc394f340e98b693364c02715dfe66667303666f79982bde56e6873",
+    "baseline": "e3c91b5c883d5e70d102707e703231a65772802749043efe0a7587c1fff18694",
+    "test": "04e94a24e9e280d5b337e8d70e37e87d8faea2b7d4236323aec7e350684ce2a2"
+  },
+  "afterHash": "9452303089d7017762d440b6b007c5db5e9b0a3411b5bfe071488b10bd9dbede"
+}

@@ -1,0 +1,15 @@
+{
+  "stage": "stryker-observed",
+  "at": "2026-12-23T18:43:21.186Z",
+  "handoffId": "a9a2cf6e-fdd3-45cc-8a45-68ed8fb9768d",
+  "requestSha256": "a484c7e4df956f9f722e96ee553145ad8add816b673a2acedf7798787ef01ea6",
+  "workerReceiptSha256": "89e26553f576f75189cfbdc780cddbc2e0dde49d583688d3253a7f8382366592",
+  "status": "Killed",
+  "execution": "exit-confirmed",
+  "exitCode": 0,
+  "exitConfirmed": true,
+  "reportSha256": "535ee8219bf65ba71a5abb39ed47ef5dca428646bb9e45bdaaca8d7e6e4136f0",
+  "testIds": [
+    "62"
+  ]
+}

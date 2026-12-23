@@ -2459,6 +2459,7 @@ function cooperativeReportFacts(report: CooperativeReport) {
   return { passes: events.filter((entry) => entry.event === "pass-started").length,
     skipped: events.filter((entry) => entry.event === "slot-skipped").length,
     verifiedKills: jobs.filter((job) => job.state === "verified" && job.outcome === "kill-confirmed").length,
+    unverifiedCandidates: jobs.filter((job) => job.state === "none" && job.outcome === "cannot-kill-candidate").length,
     pending: jobs.filter((job) => job.state === "pending").length,
     blocked: jobs.filter((job) => job.state === "blocked").length,
     failed: jobs.filter((job) => job.state === "failed" || job.outcome === "failed").length };
@@ -2485,9 +2486,13 @@ function renderCooperativeReport(report: CooperativeReport): string {
     ["Pending handoffs", (job) => job.state === "pending"], ["Blocked handoffs and jobs", (job) => job.state === "blocked"],
     ["Failed handoffs and jobs", (job) => job.state === "failed" || (job.state === "none" && job.outcome === "failed")],
   ];
-  return ["# Night Crew morning report", "", report.resumeName ? `**Continuation of ${reportInline(report.resumeName)} — not uninterrupted.**`
-    : report.valid ? "**Valid uninterrupted six-hour shift.**" : "**Incomplete shift.**", "",
-    `${counts.passes} passes (${counts.skipped} skipped); ${counts.verifiedKills} verified focused kills; ${counts.pending} pending, ${counts.blocked} blocked, ${counts.failed} failed.`,
+  const elapsed = Date.parse(report.end.at) - Date.parse(report.start.at);
+  const window = report.resumeName ? "Not assessed for this continuation" : !Number.isFinite(elapsed) || elapsed < 0
+    ? "Unknown" : elapsed >= 6 * hour ? "Elapsed" : "Not elapsed";
+  return ["# Night Crew morning report", "", `**Six-hour window:** ${window}.`,
+    `**Run validation:** ${report.valid ? "Passed" : "Did not pass"}.`,
+    ...(report.resumeName ? [`**Continuation of ${reportInline(report.resumeName)} — not uninterrupted.**`] : []), "",
+    `${counts.passes} passes (${counts.skipped} skipped); ${counts.verifiedKills} verified focused kills; ${counts.unverifiedCandidates} unverified cannot-kill candidates; ${counts.pending} pending, ${counts.blocked} blocked, ${counts.failed} failed.`,
     `Startup mutation score (startup snapshot): ${scored ? `${(100 * detected / scored).toFixed(2)}%` : "unavailable"}. No separate ending full scan.`,
     ...(report.halt ? [report.halt] : []), ...groups.flatMap(([title, match]) => ["", `## ${title}`, "", ...report.jobs.filter(match).map(jobLine)]), ""].join("\n");
 }
@@ -4104,7 +4109,14 @@ async function checkCooperativeShift(parent: string, template: QueueJob, packet:
     assert.equal(cooperativeReportFacts(report).verifiedKills, 2);
     assert.equal(cooperativeReportFacts(report).blocked, 1);
     assert.match(renderCooperativeReport(report), /Continuation.*not uninterrupted/);
+    const fullWindow = { ...report, resumeName: undefined, valid: false,
+      end: { ...report.end, at: new Date(Date.parse(report.start.at) + 6 * hour).toISOString() } };
+    assert.match(renderCooperativeReport(fullWindow), /Six-hour window:\*\* Elapsed/);
+    assert.match(renderCooperativeReport(fullWindow), /Run validation:\*\* Did not pass/);
     assert.match(renderCooperativeReport(report), /2 verified focused kills/);
+    const candidate: CooperativeJobRow = { ...rows[0]!, state: "none", outcome: "cannot-kill-candidate" };
+    assert.match(renderCooperativeReport({ ...report, jobs: [candidate] }),
+      /0 verified focused kills; 1 unverified cannot-kill candidates/);
     console.log("Cooperative shift fixture passed: workspace lock handoff, serial workers, heartbeat skips, fresh baseline per job, restart guards, and report validity/counts.");
   } finally { closeSync(fd); }
 }

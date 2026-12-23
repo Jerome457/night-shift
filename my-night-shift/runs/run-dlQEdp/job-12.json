@@ -1,0 +1,75 @@
+{
+  "version": 4,
+  "updatedAt": "2026-12-23T16:58:55.559Z",
+  "stages": [
+    {
+      "stage": "selected",
+      "at": "2026-12-23T16:57:17.410Z"
+    },
+    {
+      "stage": "round-1-model-dispatch-reserved",
+      "at": "2026-12-23T16:57:17.417Z"
+    },
+    {
+      "stage": "turn-1-designer-response-saved",
+      "at": "2026-12-23T16:58:37.878Z"
+    },
+    {
+      "stage": "round-1-review-dispatch-reserved",
+      "at": "2026-12-23T16:58:37.894Z"
+    },
+    {
+      "stage": "turn-1-review-decision-saved",
+      "at": "2026-12-23T16:58:55.552Z"
+    },
+    {
+      "stage": "cannot-kill-candidate",
+      "at": "2026-12-23T16:58:55.559Z"
+    }
+  ],
+  "target": {
+    "file": "src/triage.ts",
+    "location": {
+      "end": {
+        "column": 33,
+        "line": 126
+      },
+      "start": {
+        "column": 9,
+        "line": 126
+      }
+    },
+    "mutatorName": "ConditionalExpression",
+    "replacement": "true"
+  },
+  "testFile": "tests/triage.test.ts",
+  "inputs": {
+    "source": "699e7e50b5d25413dad5e659f1c7222a543ee94a26c18db85e8032683eb78742",
+    "baseline": "6a8a3b871ce04a2abc89d930cd4787c423fd8134f8fdeb39322713602c0938ab",
+    "test": "2eaf8502667901ff3319d805a57f18575036281e8cde82568c3af3cf06a3b626"
+  },
+  "rounds": [
+    {
+      "requestStartedAt": "2026-12-23T16:57:17.417Z",
+      "cannotKill": {
+        "kind": "cannot-kill",
+        "file": "src/triage.ts",
+        "line": 126,
+        "reason": "The allowed APIs expose only final triage results. For a floorless label, the mutant either reassigns undefined while no floor exists or loses the rank comparison against an existing valid floor; the temporary floor label is unused or overwritten. JSON inputs cannot inject custom label rules or inspect this internal state, so no restricted assertion distinguishes it."
+      },
+      "responseSavedAt": "2026-12-23T16:58:37.878Z",
+      "reviewRequestStartedAt": "2026-12-23T16:58:37.894Z",
+      "review": {
+        "decision": "accept",
+        "reason": "The source-specific trace shows floor remains undefined when no real floor exists, floorLabel is unused or later overwritten, and an existing floor rejects the undefined candidate; no observable restricted-test difference is apparent.",
+        "assessment": "possibly-unkillable"
+      },
+      "decisionSavedAt": "2026-12-23T16:58:55.552Z"
+    }
+  ],
+  "selectionShift": "D:\\hackathon-lf\\my-night-shift\\runs\\run-dlQEdp",
+  "reviewPath": "accepted-first-try",
+  "acceptedTurn": 1,
+  "assessment": "possibly-unkillable",
+  "outcome": "cannot-kill-candidate"
+}

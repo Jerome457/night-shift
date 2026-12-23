@@ -1,0 +1,75 @@
+{
+  "version": 4,
+  "updatedAt": "2026-12-23T19:27:16.594Z",
+  "stages": [
+    {
+      "stage": "selected",
+      "at": "2026-12-23T19:26:59.668Z"
+    },
+    {
+      "stage": "round-1-model-dispatch-reserved",
+      "at": "2026-12-23T19:26:59.675Z"
+    },
+    {
+      "stage": "turn-1-designer-response-saved",
+      "at": "2026-12-23T19:27:09.666Z"
+    },
+    {
+      "stage": "round-1-review-dispatch-reserved",
+      "at": "2026-12-23T19:27:09.677Z"
+    },
+    {
+      "stage": "turn-1-review-decision-saved",
+      "at": "2026-12-23T19:27:16.587Z"
+    },
+    {
+      "stage": "cannot-kill-candidate",
+      "at": "2026-12-23T19:27:16.594Z"
+    }
+  ],
+  "target": {
+    "file": "src/dates.ts",
+    "location": {
+      "end": {
+        "column": 20,
+        "line": 42
+      },
+      "start": {
+        "column": 16,
+        "line": 42
+      }
+    },
+    "mutatorName": "StringLiteral",
+    "replacement": "\"\""
+  },
+  "testFile": "tests/dates.test.ts",
+  "inputs": {
+    "source": "fe6f37016c8ec74e868eb0a668b39421489c2e377199ea1274e273cace3f75ad",
+    "baseline": "8d57df9eb5458487aa2612c4983d98251582b8d26704ce03ce3cdbb7df6ab656",
+    "test": "4a6fded1864236d51adcd20c19ee8b01d5cf111735848d39475a65adb40a4547"
+  },
+  "rounds": [
+    {
+      "requestStartedAt": "2026-12-23T19:26:59.675Z",
+      "cannotKill": {
+        "kind": "cannot-kill",
+        "file": "src/dates.ts",
+        "line": 42,
+        "reason": "The default is used only when the time portion is absent, making hourText undefined. Both Number('00') and Number('') produce 0, and hourText has no other observable use, so the original and mutant return identical dates for every matching input."
+      },
+      "responseSavedAt": "2026-12-23T19:27:09.666Z",
+      "reviewRequestStartedAt": "2026-12-23T19:27:09.677Z",
+      "review": {
+        "decision": "accept",
+        "reason": "The explanation is source-specific: `hourText` defaults only for a bare date, is used solely by `Number(...)`, and both `'00'` and `''` convert to 0, leaving no apparent public behavior for a restricted test to distinguish.",
+        "assessment": "possibly-unkillable"
+      },
+      "decisionSavedAt": "2026-12-23T19:27:16.587Z"
+    }
+  ],
+  "selectionShift": "D:\\hackathon-lf\\my-night-shift\\runs\\run-dlQEdp",
+  "reviewPath": "accepted-first-try",
+  "acceptedTurn": 1,
+  "assessment": "possibly-unkillable",
+  "outcome": "cannot-kill-candidate"
+}

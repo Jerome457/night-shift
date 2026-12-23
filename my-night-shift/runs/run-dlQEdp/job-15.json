@@ -1,0 +1,75 @@
+{
+  "version": 4,
+  "updatedAt": "2026-12-23T17:43:53.533Z",
+  "stages": [
+    {
+      "stage": "selected",
+      "at": "2026-12-23T17:42:31.887Z"
+    },
+    {
+      "stage": "round-1-model-dispatch-reserved",
+      "at": "2026-12-23T17:42:31.903Z"
+    },
+    {
+      "stage": "turn-1-designer-response-saved",
+      "at": "2026-12-23T17:43:28.057Z"
+    },
+    {
+      "stage": "round-1-review-dispatch-reserved",
+      "at": "2026-12-23T17:43:28.073Z"
+    },
+    {
+      "stage": "turn-1-review-decision-saved",
+      "at": "2026-12-23T17:43:53.525Z"
+    },
+    {
+      "stage": "cannot-kill-candidate",
+      "at": "2026-12-23T17:43:53.533Z"
+    }
+  ],
+  "target": {
+    "file": "src/cli.ts",
+    "location": {
+      "end": {
+        "column": 108,
+        "line": 236
+      },
+      "start": {
+        "column": 91,
+        "line": 236
+      }
+    },
+    "mutatorName": "ArithmeticOperator",
+    "replacement": "a.index + b.index"
+  },
+  "testFile": "tests/cli.test.ts",
+  "inputs": {
+    "source": "3176dcf2ccc394f340e98b693364c02715dfe66667303666f79982bde56e6873",
+    "baseline": "745cd0d16e8ae994c8fc7cddafd6fe4b8bedde8dc24ae39980f9399d87c5e2d6",
+    "test": "9452303089d7017762d440b6b007c5db5e9b0a3411b5bfe071488b10bd9dbede"
+  },
+  "rounds": [
+    {
+      "requestStartedAt": "2026-12-23T17:42:31.903Z",
+      "cannotKill": {
+        "kind": "cannot-kill",
+        "file": "src/cli.ts",
+        "line": 236,
+        "reason": "The mutation only affects runCli's final tie-break comparator. Reaching it requires a CliIo object with callable readFile, stdout, and stderr methods, which the JSON-only argument format cannot supply; none of the other allowed exports execute this comparator."
+      },
+      "responseSavedAt": "2026-12-23T17:43:28.057Z",
+      "reviewRequestStartedAt": "2026-12-23T17:43:28.073Z",
+      "review": {
+        "decision": "accept",
+        "reason": "Specific to the runCli tie-break: no other allowed export reaches it, and the JSON-only format cannot supply CliIo callbacks. Accept for human review as a format limitation, not proof of equivalence.",
+        "assessment": "gave-up"
+      },
+      "decisionSavedAt": "2026-12-23T17:43:53.525Z"
+    }
+  ],
+  "selectionShift": "D:\\hackathon-lf\\my-night-shift\\runs\\run-dlQEdp",
+  "reviewPath": "accepted-first-try",
+  "acceptedTurn": 1,
+  "assessment": "gave-up",
+  "outcome": "cannot-kill-candidate"
+}

@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "handoffId": "270c90ed-5771-4441-85b2-90feb1d3eeba",
+  "requestSha256": "f03581e0350834a560003182b78e2fc954f81f9dcbf99a3fe001f29b39f8cc98",
+  "workerReceiptSha256": "743c0746ae8b4ac9d05f7cde79c56d9eadc19be70a501f04647d96c909633c1d",
+  "outcome": "kill-confirmed",
+  "restored": false,
+  "testSha256": "fd44bed4b1a659b239ac93226320a2409be66dbb3a64128ccc05098482d6fd12",
+  "recordedAt": "2026-12-23T18:07:13.978Z",
+  "vitestExit": 0,
+  "focused": {
+    "status": "Killed",
+    "reportSha256": "30e7e792e9d63d38e43396c8472c3eaf7eda9e882024b186d097e45502f3dd83",
+    "testIds": [
+      "105"
+    ]
+  }
+}

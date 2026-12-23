@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "id": "a9a2cf6e-fdd3-45cc-8a45-68ed8fb9768d",
+  "passId": "acbc4ea2-7b02-408f-8217-e4a552c69689",
+  "checkpoint": "job-19.json",
+  "target": {
+    "file": "src/cli.ts",
+    "location": {
+      "end": {
+        "column": 47,
+        "line": 128
+      },
+      "start": {
+        "column": 38,
+        "line": 128
+      }
+    },
+    "mutatorName": "Regex",
+    "replacement": "/\\uFEFF/"
+  },
+  "testFile": "app/tests/cli.test.ts",
+  "acceptedTurn": 1,
+  "proposal": {
+    "path": "tests/cli.test.ts",
+    "name": "preserves a byte-order mark inside a JSON string",
+    "symbol": "parseIssuesDocument",
+    "invoke": "call",
+    "args": [
+      {
+        "value": "[\"﻿\"]"
+      }
+    ],
+    "assertion": {
+      "kind": "equal",
+      "path": [],
+      "expected": [
+        "﻿"
+      ]
+    }
+  },
+  "review": {
+    "decision": "accept",
+    "reason": "The interior BOM is valid JSON string content: the original anchored regex preserves it, while the unanchored mutant removes it and returns an empty string. Existing tests cover only leading BOMs, so this adds distinct killing coverage."
+  },
+  "reviewedEditSha256": "916530253efb58f9793649049c1ef8dc019a197592e78305ff980fe2b1a8a5e6",
+  "appendedTest": "\n\nit(\"night-crew: preserves a byte-order mark inside a JSON string\", async () => {\n  const actual = await parseIssuesDocument(JSON.parse(\"\\\"[\\\\\\\"﻿\\\\\\\"]\\\"\"));\n  expect((actual as any)).toEqual(JSON.parse(\"[\\\"﻿\\\"]\"));\n});\n",
+  "inputs": {
+    "source": "3176dcf2ccc394f340e98b693364c02715dfe66667303666f79982bde56e6873",
+    "baseline": "745db253ebaa52de9ad87f2a7bcb0abed0de039f4fae37ed5ddf69cae5f31301",
+    "test": "a2342054fa38a5b8d2cde097be8754d332971e3ae011f93858e78e56be92473d"
+  },
+  "afterHash": "0bc6cf645aefd5f630475788b6b09ac5b30e33991cc071f92dc048a600f2067b"
+}

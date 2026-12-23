@@ -1,0 +1,75 @@
+{
+  "version": 4,
+  "updatedAt": "2026-12-23T16:28:04.601Z",
+  "stages": [
+    {
+      "stage": "selected",
+      "at": "2026-12-23T16:27:16.153Z"
+    },
+    {
+      "stage": "round-1-model-dispatch-reserved",
+      "at": "2026-12-23T16:27:16.160Z"
+    },
+    {
+      "stage": "turn-1-designer-response-saved",
+      "at": "2026-12-23T16:27:58.722Z"
+    },
+    {
+      "stage": "round-1-review-dispatch-reserved",
+      "at": "2026-12-23T16:27:58.730Z"
+    },
+    {
+      "stage": "turn-1-review-decision-saved",
+      "at": "2026-12-23T16:28:04.594Z"
+    },
+    {
+      "stage": "cannot-kill-candidate",
+      "at": "2026-12-23T16:28:04.601Z"
+    }
+  ],
+  "target": {
+    "file": "src/triage.ts",
+    "location": {
+      "end": {
+        "column": 35,
+        "line": 123
+      },
+      "start": {
+        "column": 20,
+        "line": 123
+      }
+    },
+    "mutatorName": "EqualityOperator",
+    "replacement": "rule.weight >= 0"
+  },
+  "testFile": "tests/triage.test.ts",
+  "inputs": {
+    "source": "699e7e50b5d25413dad5e659f1c7222a543ee94a26c18db85e8032683eb78742",
+    "baseline": "0624136556482ea3161b253c63c7709843619c43428fb7a21d78e7365673be53",
+    "test": "2eaf8502667901ff3319d805a57f18575036281e8cde82568c3af3cf06a3b626"
+  },
+  "rounds": [
+    {
+      "requestStartedAt": "2026-12-23T16:27:16.160Z",
+      "cannotKill": {
+        "kind": "cannot-kill",
+        "file": "src/triage.ts",
+        "line": 123,
+        "reason": "The mutation changes only the verb selector guarded by `rule.weight !== 0`: positive weights select `adds` under both operators, negative weights select `subtracts` under both, and zero-weight rules never reach the selector, so no public result can differ."
+      },
+      "responseSavedAt": "2026-12-23T16:27:58.722Z",
+      "reviewRequestStartedAt": "2026-12-23T16:27:58.730Z",
+      "review": {
+        "decision": "accept",
+        "reason": "Source-specific and correct: the `rule.weight !== 0` guard excludes zero, so both operators select `adds` for positive weights and `subtracts` for negative ones. No public behavior or restricted test can distinguish the mutant; human review is still required.",
+        "assessment": "possibly-unkillable"
+      },
+      "decisionSavedAt": "2026-12-23T16:28:04.594Z"
+    }
+  ],
+  "selectionShift": "D:\\hackathon-lf\\my-night-shift\\runs\\run-dlQEdp",
+  "reviewPath": "accepted-first-try",
+  "acceptedTurn": 1,
+  "assessment": "possibly-unkillable",
+  "outcome": "cannot-kill-candidate"
+}

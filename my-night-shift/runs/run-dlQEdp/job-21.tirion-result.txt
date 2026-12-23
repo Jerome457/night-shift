@@ -1,0 +1,1 @@
+Appended the supplied test once to `app/tests/cli.test.ts`.
