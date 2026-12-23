@@ -2084,7 +2084,8 @@ function terminalProgress(print: (line: string) => void, resume?: { pass: Pass; 
       }
       case "slot-skipped": line(`${entry.result === "budget-skipped" ? "budget-skipped" : "skipped"}: ${entry.reason}`); break;
       case "pass-finished":
-        line(entry.nextPassAt ? `next pass at ${local(entry.nextPassAt)}` : "no next pass");
+        line(entry.nextPassAt ? `next pass at ${local(entry.nextPassAt)}` :
+          entry.nextPassAt === null ? "no next pass" : "pass finished");
         jobs.delete(entry.passId);
         break;
     }
@@ -2112,6 +2113,10 @@ function checkTerminalProgress(): void {
     " | pass 1 | src/example.ts:42 | job failed | wire-http | appAborted=false | HTTP 429 | 3 ms",
   ]);
   assert.match(lines[4]!, / \| pass 1 \| src\/example\.ts:42 \| next pass at \d\d:\d\d:\d\d/);
+  print({ ...entry, event: "pass-finished" });
+  assert(lines.at(-1)?.endsWith(" | pass finished"));
+  print({ ...entry, event: "pass-finished", nextPassAt: null });
+  assert(lines.at(-1)?.endsWith(" | no next pass"));
   for (const mutationStatus of ["Killed", "Survived", "inconclusive"] as const) {
     print({ ...entry, event: "pass-target-selected", target: { file: "src/example.ts", location: { start: point, end: point },
       mutatorName: "StringLiteral", replacement: "not logged" } });
@@ -2324,9 +2329,15 @@ async function runCooperativeShift(resumeName?: string, modelCalls?: number, pub
       const slot = Math.abs(signedSlot);
       const pass = { slot, passId: randomUUID(), checkpoint: join(dir, `job-${slot}.json`) };
       append("pass-started", pass);
+      const finishPass = (result: ShiftEvent["result"], reason?: string) => {
+        const finishedAt = elapsed();
+        const next = Math.max(slot, Math.floor(finishedAt / productionInterval) + 1) * productionInterval;
+        const nextPassAt = next < 6 * hour ? new Date(Date.now() + next - finishedAt).toISOString() : null;
+        append("pass-finished", { ...pass, reason, result, nextPassAt });
+      };
       const skip = (reason: string, result: ShiftEvent["result"] = "skipped") => {
         append("slot-skipped", { ...pass, reason, result });
-        append("pass-finished", { ...pass, reason, result });
+        finishPass(result, reason);
       };
       if (signedSlot < 0) return skip(overlapSkip, "overlap-skipped");
       if (halt) return skip(halt);
@@ -2370,13 +2381,13 @@ async function runCooperativeShift(resumeName?: string, modelCalls?: number, pub
           requireSavedModelResults(readEvents().filter((entry) => entry.checkpoint === pass.checkpoint));
           if (result === "awaiting-tirion") pending = pass.checkpoint;
           append(result === "failed" ? "slot-failed" : "slot-finished", { ...pass, result });
-          append("pass-finished", { ...pass, result }); // Release the workspace lock only after publishing the ledger link.
+          finishPass(result); // Release the workspace lock only after publishing the ledger link.
         });
       } catch (error) {
         if (queueLockBusy(error)) return skip(overlapSkip, "overlap-skipped");
         halt = "Dispatch halted: inspect saved checkpoint and process evidence.";
         append("slot-failed", { ...pass, result: "failed", reason: halt });
-        append("pass-finished", { ...pass, result: "failed", reason: halt });
+        finishPass("failed", halt);
       }
     }, resumeName ? cooperativeResumeSlot(lastSlot, offset, productionInterval) : lastSlot, delay, async () => {
       if (!pending || halt) return;
