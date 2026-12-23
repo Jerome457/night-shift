@@ -139,3 +139,12 @@ describe('normalizeIssue', () => {
     expectCode({ ...BASE, createdAt: '2026-06-16' }, 'FUTURE_DATE');
   });
 });
+
+
+it("night-crew: rejects an array createdAt even when it coerces to a valid ISO date", async () => {
+  let didThrow = false;
+  let error: unknown;
+  try { await normalizeIssue(JSON.parse("{\"title\":\"Update the footer year\",\"createdAt\":[\"2026-06-15\"]}"), new Date("2026-06-15T12:00:00Z")); } catch (caught) { didThrow = true; error = caught; }
+  expect(didThrow).toBe(true);
+  expect((error as any)?.["code"]).toEqual(JSON.parse("\"INVALID_DATE\""));
+});
