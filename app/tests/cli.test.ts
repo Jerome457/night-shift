@@ -420,3 +420,12 @@ it("night-crew: accepts zero as the stale-days boundary", async () => {
   const actual = await parseArgs(JSON.parse("[\"issues.json\",\"--stale-days\",\"0\"]"));
   expect((actual as any)?.["staleDays"]).toEqual(JSON.parse("0"));
 });
+
+
+it("night-crew: rejects a whitespace-only stale-days value", async () => {
+  let didThrow = false;
+  let error: unknown;
+  try { await parseArgs(JSON.parse("[\"issues.json\",\"--stale-days\",\" \"]")); } catch (caught) { didThrow = true; error = caught; }
+  expect(didThrow).toBe(true);
+  expect((error as any)?.["message"]).toEqual(JSON.parse("\"--stale-days must be a number of days that is zero or more, got \\\" \\\".\""));
+});
