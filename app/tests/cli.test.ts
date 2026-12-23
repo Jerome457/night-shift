@@ -408,3 +408,39 @@ Issue #2: Issue must be an object.
     expect(stderr).toBe('options.now must be a Date or a valid ISO-8601 string.\n');
   });
 });
+
+
+it("night-crew: accepts an explicit text format", async () => {
+  const actual = await parseArgs(JSON.parse("[\"issues.json\",\"--format\",\"text\"]"));
+  expect((actual as any)?.["format"]).toEqual(JSON.parse("\"text\""));
+});
+
+
+it("night-crew: accepts zero as the stale-days boundary", async () => {
+  const actual = await parseArgs(JSON.parse("[\"issues.json\",\"--stale-days\",\"0\"]"));
+  expect((actual as any)?.["staleDays"]).toEqual(JSON.parse("0"));
+});
+
+
+it("night-crew: rejects a whitespace-only stale-days value", async () => {
+  let didThrow = false;
+  let error: unknown;
+  try { await parseArgs(JSON.parse("[\"issues.json\",\"--stale-days\",\" \"]")); } catch (caught) { didThrow = true; error = caught; }
+  expect(didThrow).toBe(true);
+  expect((error as any)?.["message"]).toEqual(JSON.parse("\"--stale-days must be a number of days that is zero or more, got \\\" \\\".\""));
+});
+
+
+it("night-crew: preserves a byte-order mark inside a JSON string", async () => {
+  const actual = await parseIssuesDocument(JSON.parse("\"[\\\"﻿\\\"]\""));
+  expect((actual as any)).toEqual(JSON.parse("[\"﻿\"]"));
+});
+
+
+it("night-crew: sets the CliUsageError name on argument parsing failures", async () => {
+  let didThrow = false;
+  let error: unknown;
+  try { await parseArgs(JSON.parse("[]")); } catch (caught) { didThrow = true; error = caught; }
+  expect(didThrow).toBe(true);
+  expect((error as any)?.["name"]).toEqual(JSON.parse("\"CliUsageError\""));
+});
