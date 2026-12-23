@@ -20,10 +20,11 @@ export async function publishCrewPr(prepare: () => Promise<string>, push: (sha: 
   return { sha, number };
 }
 
-export async function finishShiftPublication(sha: string, push: (sha: string) => Promise<void>,
-  dispatch: (sha: string) => Promise<number>, advance: (sha: string, number: number) => Promise<void>) {
+export async function publishCrewJob<T>(sha: string, push: (sha: string) => Promise<void>,
+  dispatch: (sha: string) => Promise<number>, advance: (sha: string, number: number) => Promise<T>, previousPr?: number) {
   const published = await publishCrewPr(async () => sha, push, dispatch);
-  await advance(published.sha, published.number);
+  if (previousPr !== undefined && published.number !== previousPr) throw new Error("Run PR identity changed.");
+  return advance(published.sha, published.number);
 }
 
 export async function waitForCrewAssessment(assess: () => Promise<AutomationDecision>,
@@ -59,7 +60,7 @@ export async function runCrewAutomation(initial: AutomationHead, ops: Automation
     const next = { ...head, sha: nextSha };
     await ops.push(next);
     const number = await ops.dispatch(next);
-    if (!Number.isSafeInteger(number) || number < 1) throw new Error("PR dispatch did not identify the run PR");
+    if (number !== initial.number) throw new Error("PR dispatch did not identify the same run PR");
     head = { ...next, number };
     revisions.push(nextSha);
   }
