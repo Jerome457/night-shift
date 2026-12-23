@@ -98,7 +98,7 @@ export function evidenceClient(origin: "https://api.github.com" | "https://sonar
 }
 
 export async function assessCrewHead(directory: string, head: CrewHead, remaining: number, collect: () => Promise<Evidence>,
-  invoke: (input: string) => Promise<string>, context: { testPath: string; appendSha256: string }) {
+  invoke: (input: string) => Promise<string>, context: { testPath: string; appendSha256: string; environment?: object }) {
   if (!shaPattern.test(head.sha)) throw new Error("Invalid assessment SHA");
   mkdirSync(directory, { recursive: true });
   const files = readdirSync(directory);

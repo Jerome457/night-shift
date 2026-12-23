@@ -1,4 +1,4 @@
-import { closeSync, fsyncSync, mkdirSync, openSync, readdirSync, writeFileSync } from "node:fs";
+import { closeSync, fsyncSync, mkdirSync, openSync, readdirSync, writeFileSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { publicationHash } from "./pr-publication.js";
 import type { CrewHead } from "./sonar-checker.js";
@@ -28,7 +28,7 @@ function save(path: string, payload: object): string {
 // The renderer must use the existing constrained proposal parser, not model-generated code.
 export async function reserveSonarCorrection(directory: string, head: CrewHead, rejection: Rejection, addition: Addition,
   remainingBudget: number, ops: { current: () => Promise<boolean>; design: (findings: string[]) => Promise<unknown>;
-    render: (proposal: unknown) => Buffer; review: (proposal: unknown, edit: Buffer) => Promise<"accept" | "reject"> }) {
+    render: (proposal: unknown) => Buffer; review: (proposal: unknown, edit: Buffer) => Promise<"accept" | "reject"> }, sourceJob?: string) {
   if (!sha.test(head.sha) || !Number.isSafeInteger(head.number) || head.number < 1 || !/^crew\/run-[A-Za-z0-9-]+$/.test(head.branch) ||
       rejection.number !== head.number || rejection.branch !== head.branch || rejection.sha !== head.sha ||
       rejection.repository !== "Jerome457/night-shift" || rejection.project !== "Jerome457_night-shift" ||
@@ -44,13 +44,17 @@ export async function reserveSonarCorrection(directory: string, head: CrewHead, 
   if (attempts.some((name) => !files.includes(name.replace(".designer-request.json", ".terminal.json")))) {
     throw new Error("A correction is pending or uncertain; do not replay it.");
   }
-  if (attempts.length >= revisionLimit || !Number.isSafeInteger(remainingBudget) || remainingBudget < 2) {
+  const relevant = sourceJob === undefined ? attempts : attempts.filter((name) => {
+    const saved = JSON.parse(readFileSync(join(directory, name), "utf8"));
+    return saved.sourceJob === undefined || saved.sourceJob === sourceJob;
+  });
+  if (relevant.length >= revisionLimit || !Number.isSafeInteger(remainingBudget) || remainingBudget < 2) {
     throw new Error("Correction revision limit or model budget exhausted.");
   }
   correctionBytes(addition, Buffer.alloc(0));
   if (!await ops.current()) throw new Error("PR head changed.");
   const stem = join(directory, head.sha);
-  save(`${stem}.designer-request.json`, { head, findings: rejection.response.findings });
+  save(`${stem}.designer-request.json`, { head, sourceJob, findings: rejection.response.findings });
   const proposal = await ops.design(rejection.response.findings);
   const replacement = ops.render(proposal);
   const expected = correctionBytes(addition, replacement);

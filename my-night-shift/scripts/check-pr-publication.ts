@@ -4,7 +4,7 @@ import { mkdirSync } from "node:fs";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { prepareCorrectionCommit, preparePublicationCommit, publicationHash, publicationParent, reservePublication, type PublicationInput } from "../pr-publication.js";
+import { prepareCorrectionCommit, preparePublicationCommit, publicationChangedPaths, publicationHash, publicationParent, reservePublication, type PublicationInput } from "../pr-publication.js";
 
 const directory = mkdtempSync(join(tmpdir(), "crew-pr-"));
 try {
@@ -42,33 +42,41 @@ try {
   git("config", "user.email", "fixture@example.invalid");
   git("config", "commit.gpgsign", "false");
   git("config", "core.autocrlf", "false");
+  const other = "app/tests/other.test.ts";
   writeFileSync(join(repo, path), original);
-  git("add", "--", path);
+  writeFileSync(join(repo, other), original);
+  git("add", "--", path, other);
   git("commit", "-qm", "Fixture base");
   const baseSha = git("rev-parse", "HEAD").toString().trim();
   const first = preparePublicationCommit(repo, ledger, { ...input, baseSha, previousSha: baseSha });
   assert.equal(publicationParent(ledger, input.runId, baseSha, first.commitSha, git), first.commitSha);
-  const secondBytes = Buffer.concat([expected, Buffer.from("// another reviewed append\n")]);
-  const second = preparePublicationCommit(repo, ledger, { ...input, ...interrupted, baseSha,
-    previousSha: first.commitSha, branchHead: first.commitSha, original: expected, base: expected,
+  const secondBytes = Buffer.concat([original, Buffer.from("// another reviewed append\n")]);
+  writeFileSync(join(repo, path), expected);
+  writeFileSync(join(repo, other), secondBytes);
+  assert.deepEqual(publicationChangedPaths(first.commitSha, git), [other]);
+  git("add", "--", path);
+  assert.throws(() => publicationChangedPaths(first.commitSha, git), /unchanged Git index/);
+  git("reset", "-q", "HEAD", "--", path);
+  const second = preparePublicationCommit(repo, ledger, { ...input, ...interrupted, baseSha, path: other,
+    changedPaths: publicationChangedPaths(first.commitSha, git), previousSha: first.commitSha, branchHead: first.commitSha,
     current: secondBytes, expected: secondBytes, afterHash: publicationHash(secondBytes) });
   assert.equal(second.branch, first.branch);
   assert.equal(second.previousSha, first.commitSha);
   assert.equal(publicationParent(ledger, input.runId, baseSha, second.commitSha, git), second.commitSha);
   assert.throws(() => publicationParent(ledger, input.runId, baseSha, first.commitSha, git), /unexpected crew branch head/);
   assert.throws(() => publicationParent(ledger, input.runId, first.commitSha, second.commitSha, git), /Changed base/);
-  assert.deepEqual(git("cat-file", "blob", `${second.commitSha}:${path}`), secondBytes);
+  assert.deepEqual(git("cat-file", "blob", `${second.commitSha}:${other}`), secondBytes);
   assert.equal(git("rev-parse", "HEAD").toString().trim(), baseSha);
   const corrected = Buffer.concat([expected, Buffer.from("// corrected replacement\\n")]);
-  const correction = prepareCorrectionCommit(repo, ledger, { runId: input.runId, sourceJob: "job-1.json", correctionOf: second.commitSha,
-    branchHead: second.commitSha, baseSha, path, before: secondBytes, expected: corrected, current: corrected,
+  const correction = prepareCorrectionCommit(repo, ledger, { runId: input.runId, sourceJob: "job-2.json", correctionOf: second.commitSha,
+    branchHead: second.commitSha, baseSha, path: other, before: secondBytes, expected: corrected, current: corrected,
     packetSha256: "d".repeat(64), verificationSha256: "e".repeat(64) });
   assert.equal(correction.previousSha, second.commitSha);
   assert.equal(publicationParent(ledger, input.runId, baseSha, correction.commitSha, git), correction.commitSha);
   assert.match(correction.commitMessage, /Crew-Correction:/);
   writeFileSync(join(ledger, "job-3.json"), "{");
   assert.throws(() => publicationParent(ledger, input.runId, baseSha, second.commitSha, git), /Incomplete publication/);
-  console.log("Run publication passed: two same-file commits, exact history, stale head, changed base, and spent partial reservation.");
+  console.log("Run publication passed: two commits in different files on an off-checkout branch, staged-change rejection, exact history, stale head, changed base, and spent partial reservation.");
   console.log("PR reservation checks passed: verified attribution, exact edit scope, duplicate rejection, and partial reservation blocks replay.");
 } finally {
   rmSync(directory, { recursive: true, force: true });

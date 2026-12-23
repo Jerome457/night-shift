@@ -17,6 +17,16 @@ export type PublicationInput = {
   runId: string; job: string; previousSha: string; branchHead: string | null;
 };
 
+// The index belongs to the operator's checkout, not the off-checkout crew branch.
+export function publicationChangedPaths(previousSha: string, git: (...args: string[]) => Buffer): string[] {
+  const paths = (bytes: Buffer) => bytes.toString("utf8").split("\0").filter(Boolean);
+  if (git("diff", "--cached", "--name-only", "-z", "HEAD", "--").length) throw new Error("Publication requires an unchanged Git index.");
+  return [...new Set([
+    ...paths(git("diff", "--no-ext-diff", "--no-renames", "--name-only", "-z", previousSha, "--")),
+    ...paths(git("ls-files", "--others", "--exclude-standard", "-z")).filter((file) => !file.startsWith("my-night-shift/runs/")),
+  ])];
+}
+
 export function publicationParent(directory: string, runId: string, baseSha: string, head: string | null,
   git: (...args: string[]) => Buffer): string {
   mkdirSync(directory, { recursive: true });
